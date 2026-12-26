@@ -5,7 +5,7 @@ import { COLUMNS, clip, daysBetween, isDate, oneLine, paths, readCard, readCards
 import { decisionsOf, notesOf, openQuestions } from "./memory.mjs";
 import { lastDecision, planOpen } from "./docs.mjs";
 import { deliveryOf } from "./delivery.mjs";
-import { load, missing, notices } from "./gates.mjs";
+import { designReady, load, missing, notices, released, rightStage } from "./gates.mjs";
 import { byRank } from "./actions.mjs";
 import { emptyArea, guidelinesFor, needsDefinition, readProject } from "./project.mjs";
 
@@ -82,7 +82,8 @@ export function overview(repo, { files = true, now = new Date(), cards = readCar
     const rest = views.has(c.id) ? missing(views.get(c.id)).missing.filter((m) => m.code !== "open_questions").length : 9;
     return open.map((q) => ({ ...line(c), question: q.text, questionId: q.id, options: q.options, weight: WEIGHT[c.stage] + 20 * followers(c.id) - 5 * open.length - rest }));
   }).sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id)).map(({ weight, ...q }) => q);
-  const designs = stages.shaping.filter(going).filter((c) => !missing(views.get(c.id)).missing.length).map((c) => line(c));
+  const designs = stages.shaping.filter(going).filter((c) => designReady(views.get(c.id)) && !released(c, views.get(c.id).design)).map((c) => line(c));
+  const astray = active.map((c) => ({ c, right: views.has(c.id) && rightStage(views.get(c.id)) })).filter((x) => x.right);
   const building = stages.building.map((c) => {
     const { plan } = views.get(c.id);
     const open = planOpen(plan);
@@ -100,6 +101,7 @@ export function overview(repo, { files = true, now = new Date(), cards = readCar
   const alerts = [
     ...review.filter((r) => r.changed).map((r) => ({ id: r.id, kind: "changed", text: `${r.changed} after the delivery: it has to be delivered again before you approve it` })),
     ...finished.map((c) => ({ id: c.id, kind: "finished", text: "every task is finished and the card is still in building: write the proofs and deliver it now (kondo move " + c.id + " review)" })),
+    ...astray.map(({ c, right }) => ({ id: c.id, kind: "stage", text: `it should be in ${right.to} (${right.short}): kondo check ${c.id}` })),
     ...(board.length ? [{ id: "", kind: "board", text: `${board.length} change(s) made on the board and not read by the agent yet`, items: board.slice(-10).map((e) => ({ id: e.item, action: e.action, text: e.summary })) }] : []),
     ...epics,
     ...active.filter((c) => tempo.get(c.id).state === "back").map((c) => ({ id: c.id, kind: "back", text: `the pause ended on ${c.resumeWhen}: resume, pause again or archive?` })),
@@ -123,7 +125,7 @@ export function statusText(o, { all = false, name = "" } = {}) {
   const block = (title, lines) => lines.length && out.push("", title, ...lines);
   block("Waiting for the user", [
     ...o.review.slice(0, long).map((r) => `  review   ${r.id} — ${clip(r.title, 70)} (delivery ${r.delivery}${r.pending ? `, ${r.pending} without proof` : ""})`), ...more(o.review, long),
-    ...o.designs.slice(0, long).map((d) => `  approve  ${d.id} — ${clip(d.title, 70)}: the Design is ready`), ...more(o.designs, long),
+    ...o.designs.slice(0, long).map((d) => `  design   ${d.id} — ${clip(d.title, 70)}: can the Plan be written?`), ...more(o.designs, long),
     ...o.questions.slice(0, n).map((q) => `  answer   ${q.id} — ${clip(q.question, 140)}${q.options.length ? ` [${q.options.map((x) => clip(x, 40)).join(" | ")}]` : ""}`),
     ...(o.questions.length > n ? [`  … ${o.questions.length} open questions in all`] : []),
   ]);

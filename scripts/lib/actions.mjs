@@ -5,7 +5,7 @@ import { addDecision, addNote, addQuestion, answerQuestion, parseMemory, readWit
 import { PLAN_SECTIONS, readDesign, readPlan } from "./docs.mjs";
 import { atHead, changedPaths, chosenPaths, cleanRef, deliveryOf, differentFiles, fingerprint, identity, isSubmodule, recordOf, refProblem, someFiles, storedPaths } from "./delivery.mjs";
 import { readProject } from "./project.mjs";
-import { designOk, evaluate, load, notices, passage } from "./gates.mjs";
+import { OTHER_DESIGN, designOk, evaluate, inStep, load, notices, passage, rightStage, unrecorded } from "./gates.mjs";
 
 const PLAN = { aliases: PLAN_SECTIONS, titles: { tasks: "Tasks" }, order: ["goal", "approach", "tasks", "previous", "tests", "manual", "screens", "try"] };
 
@@ -26,16 +26,52 @@ const open = (card, what) => {
   if (card.status === "archived") fail(`"${card.id}" is archived. Bring it back first: kondo move ${card.id} shaping --user-said "..."`);
 };
 
-// A decision that may change an approved Design takes the approval away, on a paused card too: the pause
-// stays, and the card waits in shaping.
-function afterDecision(card, noDesign, now) {
-  if (card.status === "building") return " The card is in building: if this asks for work, add it under Tasks in plan.md, even when it is small or done already.";
-  if (card.status !== "ready" || noDesign) return "";
-  addLog(card, `ready -> shaping by=agent via=cli — a new decision changes the approved Design`, { now });
-  setField(card.doc, "status", "shaping");
-  setField(card.doc, "design_ok", undefined);
-  setField(card.doc, "rank", "");
-  return ` It went back to shaping: the decision changes the approved Design.`;
+// The end of the queue. Older cards may have no place yet: they get one, in the order they are shown.
+function toQueue(repo, tx, card, now) {
+  let last = 0;
+  for (const c of readCards(repo).filter((x) => x.status === "ready" && x.id !== card.id).sort(byRank)) {
+    if (c.rank === undefined || c.rank === null || c.rank === "") {
+      setField(c.doc, "rank", last + 10);
+      writeCard(tx, repo, c, { now, touch: false });
+      last += 10;
+    } else last = Math.max(last, c.rank);
+  }
+  setField(card.doc, "rank", last + 10);
+}
+
+// A card goes to ready by itself when it is complete, and back to shaping when it is not any more. Whoever
+// calls writes the card. A paused card can go back, and stays paused.
+function settle(repo, tx, card, now) {
+  const view = load(repo, card, tx.read, { files: false });
+  const right = rightStage(view);
+  if (unrecorded(view)) setField(card.doc, "design_ok", designOk(card, view.design));
+  if (!right) return "";
+  const from = card.status;
+  addLog(card, `${from} -> ${right.to} by=agent via=cli — ${right.short}`, { now });
+  setField(card.doc, "status", right.to);
+  card.status = right.to;
+  card.stage = right.to;
+  if (right.to === "shaping") {
+    setField(card.doc, "rank", "");
+    return ` It went back to shaping: ${right.why}.`;
+  }
+  toQueue(repo, tx, card, now);
+  return " It went to ready, at the end of the queue: sum up the Plan for the user. Only starting to build takes their word.";
+}
+const reminder = (card) => (card.status === "building" ? " The card is in building: if this asks for work, add it under Tasks in plan.md, even when it is small or done already." : "");
+
+// The stage of one card put right, for kondo check. It takes the lock only when there is something to write.
+export function settleCard(repo, { id, ...rest }) {
+  const view = load(repo, readCard(repo, id), undefined, { files: false });
+  const moves = Boolean(rightStage(view));
+  if (!moves && !unrecorded(view)) return "";
+  const { message } = act(repo, rest, "settle", ({ tx, now, read }) => {
+    const card = read(id);
+    const moved = settle(repo, tx, card, now);
+    writeCard(tx, repo, card, { now, touch: Boolean(moved) });
+    return { id, message: moved && `"${id}":${moved}` };
+  });
+  return message;
 }
 
 // The line used as the source of a decision must have been written by kondo (or be in the last commit).
@@ -95,7 +131,7 @@ export function createCard(repo, { id, title, summary = "", area = "", milestone
 }
 
 const FIELDS = ["title", "summary", "area", "milestone", "next", "blocked"];
-export function setCard(repo, { id, follows = [], related = [], unlink = [], pause, until, resume = false, rank, commit, ...rest }) {
+export function setCard(repo, { id, follows = [], related = [], unlink = [], pause, until, resume = false, rank, commit, designOk: release = false, design: shown, expect, ...rest }) {
   const { via, userSaid, dryRun, now: at, ...fields } = rest;
   return act(repo, { via, userSaid, dryRun, now: at }, resume ? "resume" : pause ? "pause" : "set", ({ tx, actor, now, read }) => {
     const card = read(id);
@@ -155,6 +191,7 @@ export function setCard(repo, { id, follows = [], related = [], unlink = [], pau
       if (isDate(back) && back <= today(now)) fail("The date to come back must be in the future.");
       set("hold", oneLine(pause));
       setField(card.doc, "resume_when", back);
+      card.hold = oneLine(pause);
       addLog(card, `paused ${attribution(actor)} — ${oneLine(pause)}; back ${isDate(back) ? "on" : "when"} ${back}`, { now });
     }
     if (resume) {
@@ -162,6 +199,7 @@ export function setCard(repo, { id, follows = [], related = [], unlink = [], pau
       if (actor.by !== "user") fail(needsUser("Resuming a card"));
       setField(card.doc, "hold", undefined);
       setField(card.doc, "resume_when", undefined);
+      card.hold = "";
       addLog(card, `resumed ${attribution(actor)}`, { now });
       changed.push("resumed");
     }
@@ -177,9 +215,25 @@ export function setCard(repo, { id, follows = [], related = [], unlink = [], pau
       }
       set("delivery_commit", ref);
     }
+    let moved = "";
+    if (release) {
+      const refuse = (code, message) => {
+        throw new KondoError(`The Plan of "${id}" cannot be written yet:\n  - ${message}`, { code: "missing", missing: [{ code, message }] });
+      };
+      if (actor.by !== "user") fail(needsUser("Saying that the Plan can be written"));
+      if (expect ? card.status !== expect : !["shaping", "ready"].includes(card.status)) refuse("other_stage", `it is in ${card.status} now, and the Plan is written in shaping`);
+      const view = load(repo, card, tx.read, { files: false });
+      if (shown && shown !== view.design.hash) refuse("other_design", OTHER_DESIGN);
+      const gap = inStep(view).find((m) => m.code === "no_design" || m.code.startsWith("design_"));
+      if (gap) refuse(gap.code, gap.message);
+      setField(card.doc, "design_ok", designOk(card, view.design));
+      addLog(card, `the Plan can be written ${attribution(actor)}`, { now });
+      changed.push("the Plan can be written");
+    }
     if (!changed.length) fail("Nothing to change.");
+    if (release || resume) moved = settle(repo, tx, card, now);
     writeCard(tx, repo, card, { now });
-    return { id, changed, message: `Updated "${id}": ${changed.join(", ")}.` };
+    return { id, changed, message: `Updated "${id}": ${changed.join(", ")}.${moved}` };
   });
 }
 
@@ -188,8 +242,9 @@ export function ask(repo, { id, question, options = [], ...rest }) {
     const card = read(id);
     open(card, "questions");
     const out = addQuestion(repo, tx, card, { text: question, options });
+    const moved = settle(repo, tx, card, now);
     writeCard(tx, repo, card, { now });
-    return { id, ...out, message: `Question ^${out.questionId} is open on "${id}".` };
+    return { id, ...out, message: `Question ^${out.questionId} is open on "${id}".${moved}` };
   });
 }
 
@@ -199,7 +254,7 @@ export function answer(repo, { id, question, answer: text, why, noDesign, source
     open(card, "answers");
     if (source) trusted(repo, card, source);
     const out = answerQuestion(repo, tx, card, { question, answer: text, why, noDesign, source, actor, now });
-    const moved = afterDecision(card, noDesign, now);
+    const moved = reminder(card) || settle(repo, tx, card, now);
     writeCard(tx, repo, card, { now });
     return { id, ...out, message: `Answered on "${id}" (^${out.memoryId}).${moved}` };
   });
@@ -216,7 +271,7 @@ export function note(repo, { id, text, decision = false, why, replaces, noDesign
       if (!known.includes(String(exception).replace(/^\^/, ""))) fail(`There is no guideline ${exception} in the Project (kondo project lists them).`);
     }
     const out = decision ? addDecision(repo, tx, card, { text, why, replaces, noDesign, source, exception, actor, now }) : addNote(repo, tx, card, { text, replaces, actor, now });
-    const moved = decision ? afterDecision(card, noDesign, now) : "";
+    const moved = decision ? reminder(card) || settle(repo, tx, card, now) : "";
     writeCard(tx, repo, card, { now });
     return { id, ...out, message: `${decision ? "Decision" : "Note"} ^${out.memoryId} on "${id}".${moved}` };
   });
@@ -282,8 +337,8 @@ export function moveCard(repo, { id, to, ref, files: wanted = [], note: why = ""
     setField(card.doc, "status", to);
     card.status = to;
     card.stage = to;
-    if (passage(from, to).approvesDesign) setField(card.doc, "design_ok", designOk(card, view.design));
-    if (to === "ready") setField(card.doc, "rank", Math.max(0, ...readCards(repo).filter((c) => c.status === "ready").map((c) => c.rank || 0)) + 10);
+    if (passage(from, to).approvesDesign || (to === "ready" && actor.by === "user")) setField(card.doc, "design_ok", designOk(card, view.design));
+    if (to === "ready") toQueue(repo, tx, card, now);
     else if (from === "ready") setField(card.doc, "rank", "");
     if (to === "shaping") setField(card.doc, "design_ok", undefined);
     if (to === "review") {

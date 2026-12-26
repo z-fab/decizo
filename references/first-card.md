@@ -18,6 +18,8 @@ Anyone opens a chapter and reads. An account only saves the progress (^$ID).
 ## Out of scope
 - Payments
 END
+kondo set open-reading --design-ok --user-said "good, write the plan"
+
 cat > .kondo/cards/open-reading/plan.md <<END
 ---
 plan_seq: 1
@@ -32,7 +34,7 @@ Any chapter opens without an account.
 1. Open a chapter in a private window
 END
 
-kondo check open-reading
+kondo check open-reading   # it goes to ready by itself
 kondo move open-reading building --user-said "go ahead and build it"
 
 echo "open to all" > chapter.txt && git add -A && git commit -qm "Open reading"

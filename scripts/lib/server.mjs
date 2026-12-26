@@ -39,7 +39,7 @@ function newIdFor(repo, title) {
 const via = "board";
 const ACTIONS = {
   answer: [{ id: "text!", question: "text!", answer: "text!" }, (repo, f) => answer(repo, { ...f, via })],
-  queue: [{ id: "text!", design: "text!" }, (repo, f) => moveCard(repo, { ...f, to: "ready", expect: "shaping", via })],
+  release: [{ id: "text!", design: "text!" }, (repo, f) => setCard(repo, { ...f, designOk: true, expect: "shaping", via })],
   start: [{ id: "text!", design: "text!" }, (repo, f) => moveCard(repo, { ...f, to: "building", expect: "ready", via })],
   approve: [{ id: "text!", delivery: "text!", accept: "list" }, (repo, f) => moveCard(repo, { ...f, to: "done", expect: "review", via })],
   changes: [{ id: "text!", delivery: "text!", adjust: "list!" }, (repo, f) => moveCard(repo, { ...f, to: "building", expect: "review", via })],

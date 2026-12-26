@@ -72,7 +72,8 @@ Each initiative is a **card**, and it goes through these stages:
 ```mermaid
 flowchart LR
   A[Idea] -->|define it| B[Shaping]
-  B -->|you approve| C[Ready]
+  B -->|Design and Plan complete| C[Ready]
+  C -->|the Design changes| B
   C -->|you say go| D[Building]
   D -->|it delivers| E[Review]
   E -->|you ask for changes| D
@@ -80,8 +81,8 @@ flowchart LR
 ```
 
 1. **Idea.** Something noted for later. Nobody is working on it.
-2. **Shaping.** The agent finds out what it can, asks you the rest in rounds, with a recommended answer for each question, and writes the Design and the Plan.
-3. **Ready.** You approved the Design, and the card waits in your queue. "Go ahead and build it" skips the queue.
+2. **Shaping.** The agent finds out what it can, asks you the rest in rounds, with a recommended answer for each question, and writes the Design. When you say it is good, it writes the Plan.
+3. **Ready.** Design and Plan are complete, and the card waits in your queue. It gets here by itself, and goes back if the Design changes. Nothing is built until you say so. "Plan it and build it" skips the wait.
 4. **Building.** The agent works through the tasks and writes down the proof of each test.
 5. **Review.** The agent says what it delivered, what has no proof and how you can try it. You approve or ask for changes.
 6. **Done.** It does not reopen. A new request becomes a new card that follows this one.
@@ -94,7 +95,7 @@ Not everything is a card. A loose fix is only a commit.
 | --- | --- |
 | "Where are we?" | You hear what waits for you, what is going on and what comes next. |
 | "Note an idea: …" | It becomes a card in Idea, and nobody starts on it. If it looks like a card you already have, the agent asks first. |
-| "Let us define it." | The agent asks its questions together, with recommendations. "Yes to all" is enough. Then it sums up the Design and asks for your approval. |
+| "Let us define it." | The agent asks its questions together, with recommendations. "Yes to all" is enough. Then it sums up the Design and asks if it can write the Plan. |
 | "Go ahead and build it." | The card goes to Building, with your words on record. |
 | "What did we decide about …?" | You get the decision, its reason and what it replaced. |
 | "Leave this one for March." | The card is paused, and kondo reminds you when the date comes. |

@@ -1,5 +1,22 @@
 # kondo plugin changelog
 
+## 3.5.0
+
+A complete card goes to Ready by itself and waits there for your order to start. The Plan is written only after you say the Design is good.
+
+**Added**
+
+- **`kondo set <id> --design-ok --user-said "..."`** records that the Plan can be written from the Design you saw. The board has a button for it. Any change in the Design asks for it again.
+- **`references/writing.md`:** how to write each document, with an example. The Design starts with the problem and tells apart what you decided and what the agent chose. The Plan is the specification of the implementation, with real files, exact limits and the cases that usually break.
+- `status` and `check` point to a card that is in the wrong stage.
+
+**Changed**
+
+- **Ready needs no approval of its own.** `check <id>`, an answer or a decision puts a complete card at the end of the queue, and takes it back to shaping when the Design changes, a question opens or the Plan is no longer complete. When only the Plan changes and it is still complete, the card stays.
+- **Starting to build always takes your word,** and is refused if the Design changed since you said it was good, from ready and from shaping.
+- `check <id>` can now write the stage of the card; `--dry-run` only says it. `check` without a card still writes nothing.
+- Cards already in ready stay there. Cards in shaping ask once if the Plan can be written.
+
 ## 3.4.0
 
 A delivery without a commit covers only the files of its card. Other work in the same folder no longer undoes it.

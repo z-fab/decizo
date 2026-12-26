@@ -76,11 +76,11 @@ seq: 1
 - A replaced line stays, struck, and points to the new one: `- ~~2027-01-04: ... ^d5c6~~ → ^e9f0`.
 - Limits: question 300 characters, answer option 120, decision 500, note 400, reason 300.
 - `area` takes one area or a list, `area: [site, app]`. The first is the main one: it gives the color and the icon.
-- Fields kondo adds: `hold` and `resume_when` (paused), `rank` (place in the queue), `design_ok` (the Design that was approved), `delivery`, `delivery_id`, `checkout_hash`, `checkout_paths` and `checkout_marks` (the files of a delivery without a commit), `approved`.
+- Fields kondo adds: `hold` and `resume_when` (paused), `rank` (place in the queue), `design_ok` (the text of the Design from which the user let the Plan be written, or the work start), `delivery`, `delivery_id`, `checkout_hash`, `checkout_paths` and `checkout_marks` (the files of a delivery without a commit), `approved`.
 
 ## The Design (`design.md`)
 
-Free text, in the language of the project. kondo looks at three things: the decisions it cites (`^d5c6`), links and images that exist, and these headings, in English or Portuguese:
+How to write it: [writing.md](writing.md). Free text, in the language of the project. kondo looks at three things: the decisions it cites (`^d5c6`), links and images that exist, and these headings, in English or Portuguese:
 
 | Heading | Also accepted |
 |---|---|
@@ -124,6 +124,7 @@ One address for each chapter; progress stays in the browser.
 1. Open any chapter in a private window
 ```
 
+- **Other sections** (`Files`, `Interfaces`, `Limits`) are free text: kondo does not ask for them. When to use each one: [writing.md](writing.md).
 - **`plan_seq`** is the number of the last decision the Plan takes into account. `check` says when it is behind.
 - **Tasks:** `[ ]` to do, `[/]` doing, `[x]` done; dropped ones carry the reason.
 - **Checks** are the lines of `Tests`, `Screens` and `How to check`. A proof is `— evidence: <command or what was done> → <result>`. A failure is `— failed: <what happened>`. Unchecked means not verified. Each line needs its own words.
@@ -180,6 +181,6 @@ stale.days: 14
 
 ## What `check` finds
 
-`kondo check <id>` gives what the card needs for its next stage. `kondo check` looks at the whole project and ends with an error code when something is wrong: a card that does not match its folder, a delivery that does not exist, a link between cards that leads nowhere or goes in a circle, a decision or an approval that no command wrote, a delivery changed after the approval, an id used twice, a document that is a link to somewhere outside `.kondo/`.
+`kondo check <id>` gives what the card needs for its next stage. It also puts the card where it belongs: in ready when the user let the Plan be written, the Design is still that text, both documents are complete and no question is open; back in shaping when one of these is no longer true. `--dry-run` only says it. A paused card does not enter ready. `kondo check` looks at the whole project, writes nothing and ends with an error code when something is wrong: a card that does not match its folder, a delivery that does not exist, a link between cards that leads nowhere or goes in a circle, a decision or an approval that no command wrote, a delivery changed after the approval, an id used twice, a document that is a link to somewhere outside `.kondo/`.
 
 A record written on another computer has no local proof of who wrote it; `check` does not treat that as an error once it is in Git.

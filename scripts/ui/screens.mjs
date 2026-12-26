@@ -1,7 +1,7 @@
 // What the board shows, as HTML text. No access to the page here: board.js puts these on the screen and
 // handles the clicks, and the tests read them as they are.
 import { esc, inline, markdown, slug } from "./markdown.mjs";
-import { date, plural, t } from "./words.mjs";
+import { date, logged, plural, t } from "./words.mjs";
 
 export const STAGES = ["idea", "shaping", "ready", "building", "review", "done", "archived"];
 export const COLUMNS = ["shaping", "ready", "building", "review", "done"];
@@ -97,12 +97,12 @@ const entered = (c, stage) => c.log.findLast((e) => e.to === stage);
 const failedChecks = (c) => (c.delivery ? c.delivery.pending.filter((p) => p.state === "failed") : []);
 const waiting = (c) => (c.delivery ? c.delivery.pending.filter((p) => p.state === "pending") : []);
 export const acceptedOf = (c) => waiting(c).map((p) => p.text).filter((x) => S.accepted[`${c.id}|${c.delivery.id}|${x}`]);
-// The user can decide: the queue, the start or the delivery.
+// The user can decide: that the Plan can be written, the start or the delivery.
 export function decisionOf(c) {
   if (c.hold || c.mergedInto) return "";
   if (c.stage === "review") return "review";
-  if (c.toMove.missing.length) return "";
-  return { shaping: "queue", ready: "start" }[c.stage] || "";
+  if (c.stage === "shaping") return c.design.ready && !c.design.released ? "release" : "";
+  return c.stage === "ready" && !c.toMove.missing.length ? "start" : "";
 }
 export function linksOf(c) {
   const out = [];
@@ -167,7 +167,7 @@ const bar = (n, total, cls) => `<span class="mbar ${cls}" aria-hidden="true"><b 
 function lead(c) {
   if (c.hold) return [c.pace.state === "back" ? t("The pause ended") : t("Paused"), c.pace.state === "back" ? "attn" : "", c.hold];
   if (c.questions.length && c.stage !== "building") return [plural(c.questions.length, "{n} open question", "{n} open questions"), "attn"];
-  if (c.stage === "shaping") return c.toMove.missing.length ? ["", "", t("The agent is {doing}.", { doing: t(todoOf(c)) })] : [t("Waiting for your approval"), "attn"];
+  if (c.stage === "shaping") return decisionOf(c) ? [t("Waiting for your approval"), "attn"] : ["", "", t("The agent is {doing}.", { doing: t(todoOf(c)) })];
   if (c.stage === "ready") return c.toMove.missing.length ? [t("Not ready any more"), "attn", t(todoOf(c))] : [t("#{n} in your queue", { n: position(c) }), ""];
   if (c.stage === "building") {
     if (c.blocked) return [t("Blocked"), "over", c.blocked];
@@ -178,6 +178,7 @@ function lead(c) {
   return ["", ""];
 }
 function todoOf(c) {
+  if (!c.toMove.missing.length) return "putting it in your queue";
   if (lacks(c, "no_design").length) return "writing the Design";
   if (lacks(c, "design_behind").length) return "bringing your decisions into the Design";
   if (lacks(c, "no_plan", "plan_tasks", "plan_goal", "plan_tests").length) return "writing the Plan";
@@ -340,7 +341,7 @@ function columnsHtml() {
 
 export function whereCounts() {
   const o = S.model.order;
-  return { review: o.review, designs: o.designs, questions: o.questions, stopped: o.stopped.filter((id) => !o.questions.some((q) => q.id === id)), next: o.queue.slice(0, 1) };
+  return { review: o.review, designs: o.designs, questions: o.questions, stopped: o.stopped.filter((id) => !o.questions.some((q) => q.id === id)), next: o.queue.filter((id) => decisionOf(S.by.get(id)) === "start").slice(0, 1) };
 }
 export function whereHtml() {
   const w = whereCounts();
@@ -364,7 +365,7 @@ export function whereHtml() {
     const c = S.by.get(id);
     return row(id, c.title, esc(c.delivery.changed ? t("It changed after the delivery: the agent has to deliver it again") : failedChecks(c).length ? t("A check failed: it cannot be approved") : waiting(c).length ? plural(waiting(c).length, "{n} item was not verified: you accept it or not", "{n} items were not verified: you accept them or not") : t("Everything has proof")), "Review");
   }))}
-  ${group("Approve", t("The Design is ready to read."), w.designs.map((id) => row(id, title(id), esc(t("Approve it and the card enters your queue")), "Read")))}
+  ${group("Approve", t("The Design is ready to read."), w.designs.map((id) => row(id, title(id), esc(t("Say if the Plan can be written")), "Read")))}
   ${group("Answer", w.questions.length > 3 && !S.allQuestions ? t("The 3 that free the most work, of {n}.", { n: w.questions.length }) : t("The agent cannot go on with these without you."), shown.map(({ id, question }) => {
     const c = S.by.get(id);
     const q = c.questions.find((x) => x.id === question || x.text === question);
@@ -414,7 +415,7 @@ export function stepsOf(c) {
     need.push({ k: "try", title: c.plan.tryIt.length ? t("Try it") : t("Look at the delivery"), sub: c.plan.tryIt.length ? "" : t("The agent left no steps to try. You can ask for them."), can: t("Mark as done"), done: marked("try"), note: t("Marked as done by you"), body: c.plan.tryIt.length ? `<ol class="steps">${c.plan.tryIt.map((x) => `<li>${line(x, c)}</li>`).join("")}</ol>` : "" });
     if (items.length) need.push({ k: "accept", title: t("Accept what was not verified"), sub: t("These have no proof. Accept each one as it is, or ask for changes."), done: yes.length === items.length, note: t("Accepted by you"), keep: true, body: `<ul class="acc">${items.map((p) => `<li><span>${line(p.text, c)}${before(p.text) ? `<small>${esc(t("Proof of the delivery before: {proof}", { proof: before(p.text) }))}</small>` : ""}</span>${yes.includes(p.text) ? `<span class="yes">${mark("done")}${esc(t("Accepted"))}</span>${button(esc(t("Undo")), "accept", { v: p.text, cls: "btn quiet" })}` : button(esc(t("Accept as it is")), "accept", { v: p.text })}</li>`).join("")}</ul>` });
   }
-  if (kind === "queue" || kind === "start") need.push({ k: "read", title: t("Read the Design"), sub: t("It says what will be made and what stays out."), can: t("Mark as read"), done: marked("read"), note: t("Marked as read by you"), acts: button(esc(t("Open the Design")), "tab", { v: "design" }) });
+  if (kind === "release" || kind === "start") need.push({ k: "read", title: t("Read the Design"), sub: t("It says what will be made and what stays out."), can: t("Mark as read"), done: marked("read"), note: t("Marked as read by you"), acts: button(esc(t("Open the Design")), "tab", { v: "design" }) });
   return { need, extra, kind };
 }
 
@@ -422,7 +423,7 @@ export const canApprove = (c) => !c.delivery?.changed && !failedChecks(c).length
 export function decideButtons(c, cls = "btn big") {
   const kind = decisionOf(c);
   if (!kind) return "";
-  if (kind !== "review") return button(esc(kind === "start" ? t("Approve the start") : t("Approve for the queue")), "decide", { v: kind, cls: `${cls} primary` });
+  if (kind !== "review") return button(esc(kind === "start" ? t("Approve the start") : t("Let the agent write the Plan")), "decide", { v: kind, cls: `${cls} primary` });
   return button(esc(t("Ask for changes…")), "changes", { cls: `${cls} ${canApprove(c) ? "" : "primary"}` }) + (canApprove(c) ? button(esc(t("Approve…")), "approve", { cls: `${cls} primary` }) : "");
 }
 
@@ -453,8 +454,8 @@ export function turnHtml(c) {
   const open = kind === "review" && need.some((r) => r.k === "accept" && !r.done);
   const why = kind !== "review" ? "" : c.delivery.changed ? t("Something changed after the delivery, so it cannot be approved. The agent has to deliver it again.") : failedChecks(c).length ? t("A check failed, so it cannot be approved: {name}", { name: failedChecks(c).map((p) => p.text).join("; ") }) : open ? t("To approve, first accept what was not verified.") : "";
   const last = why || (left ? plural(left, "{n} step above is still open. You can decide anyway.", "{n} steps above are still open. You can decide anyway.") : t("Your steps are done."));
-  const after = c.stage === "shaping" ? (left ? t("After that, the agent finishes the Design and the Plan and asks for your approval.") : t("Nothing else for you now. The agent goes on from here.")) : left ? t("After that, the agent goes on.") : t("Nothing else for you now.");
-  const title = { review: t("Approve or ask for changes"), queue: t("Approve it for the queue"), start: t("Approve the start") }[kind];
+  const after = c.stage === "shaping" ? (left ? t("After that, the agent finishes the Design and asks if the Plan can be written.") : t("Nothing else for you now. The agent goes on from here.")) : left ? t("After that, the agent goes on.") : t("Nothing else for you now.");
+  const title = { review: t("Approve or ask for changes"), release: t("Can the Plan be written?"), start: t("Approve the start") }[kind];
   return `<section class="turn ${!left && !kind ? "all" : ""}" aria-labelledby="yt"><header>${head}<span class="state ${hot ? "hot" : ""}">${esc(state)}</span><span class="pg"><span>${esc(!left && !kind ? t("All done") : t("{n} of {m} done", { n: did, m: need.length + (kind ? 1 : 0) }))}</span><i aria-hidden="true">${need.map((r) => `<u class="${r.done ? "on" : ""}"></u>`).join("")}${kind ? "<u></u>" : ""}</i></span></header>
   <ol class="steplist">${need.map((r, i) => stepHtml(r, i + 1, i === at, false)).join("")}</ol>${more}
   ${kind ? `<div class="decide ${!left ? "now" : ""}" id="decide"><span class="nb">${need.length + 1}</span><div class="st"><div class="sh"><h4>${esc(title)}</h4>${!left ? `<em class="nx">${esc(t("Next"))}</em>` : ""}</div><p class="sub">${esc(last)}</p></div><span class="acts">${decideButtons(c)}</span></div>` : `<p class="then">${esc(after)}</p>`}</section>`;
@@ -549,7 +550,7 @@ function tabHtml(c) {
   }
   const events = [...c.log].reverse().map((e) => {
     const what = e.to ? (e.from && e.from !== "new" ? t("From {from} to {to}", { from: NAME[e.from] || e.from, to: NAME[e.to] || e.to }) : t("Noted in {to}", { to: NAME[e.to] || e.to })) : other(e);
-    return `<li><time>${esc(date(e.date) || "?")}</time><div><p>${esc(what)}${e.by ? ` <span>${esc(e.by === "user" ? t("by you") : t("by the agent"))}</span>` : ""}</p>${e.quote ? `<q>${esc(e.quote)}</q>` : ""}${e.note ? `<p class="mw">${line(e.note, c)}</p>` : ""}</div></li>`;
+    return `<li><time>${esc(date(e.date) || "?")}</time><div><p>${esc(what)}${e.by ? ` <span>${esc(e.by === "user" ? t("by you") : t("by the agent"))}</span>` : ""}</p>${e.quote ? `<q>${esc(e.quote)}</q>` : ""}${e.note ? `<p class="mw">${line(logged(e.note), c)}</p>` : ""}</div></li>`;
   });
   return section(t("History"), "", events.length ? `<ol class="time">${events.join("")}</ol>` : dim(t("No history yet.")));
 }
@@ -557,7 +558,7 @@ function other(e) {
   const said = e.text;
   const q = said.match(/^answered "(.*)"$/s);
   if (q) return t("Answered: {q}", { q: q[1].replace(/\\"/g, '"') });
-  return { paused: t("Paused"), resumed: t("Resumed") }[said] || said;
+  return { paused: t("Paused"), resumed: t("Resumed"), "the Plan can be written": t("Plan allowed") }[said] || said;
 }
 
 function gate(c) {
@@ -576,7 +577,7 @@ function gate(c) {
       row(c.plan.exists && !lacks(c, "plan_tasks", "plan_goal").length, t("Plan with goal and tasks"), c.plan.tasks.length || t("Not written")),
       row(kinds(c, "tests").length > 0 && !lacks(c, "plan_manual").length, t("Tests planned"), kinds(c, "tests").length || t("None yet")),
       ...(lacks(c, "plan_behind").length ? [row(false, t("Plan follows the last decision"))] : []), ...(lacks(c, "plan_screens").length ? [row(false, t("Screens to compare with the prototype"))] : []), ...(lacks(c, "plan_format").length ? [row(false, t("Plan written in the right format"))] : []),
-      row(false, t("Your approval"), "", "you")];
+      c.stage === "shaping" ? row(c.design.released, t("The Plan can be written"), "", "you") : row(false, t("Your approval"), "", "you")];
   } else if (c.stage === "building") [title, list] = [t("To reach Review"), [...work_, row(c.plan.tryIt.length > 0, t("Steps for you to try"), c.plan.tryIt.length || "")]];
   else if (c.stage === "review") [title, list] = [t("To be Done"), [...work_, row(!c.delivery.changed, t("The same since the delivery")), ...(waiting(c).length ? [row(acceptedOf(c).length === waiting(c).length, t("What was not verified, accepted"), t("{n} of {m}", { n: acceptedOf(c).length, m: waiting(c).length }), "you")] : []), row(false, t("Your approval"), "", "you")]];
   else [title, list] = [t("Closed with"), [...work_.filter((r) => !/ 0$/.test(r.value)), row(true, t("Your approval"), date(entered(c, "done")?.date))]];

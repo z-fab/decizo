@@ -77,20 +77,22 @@ test("--dry-run writes nothing in any command that writes", async (t) => {
   const repo = tempRepo(t, { git: true });
   putCard(repo, "a", { body: "## Open Questions\n- [ ] Which? <!-- ^qqqq -->" });
   putCard(repo, "b", { status: "idea" });
+  putCard(repo, "full", { status: "ready", design: "It does this.\n", plan: "## Goal\nGo\n## Tasks\n- [ ] one\n" });
   fs.mkdirSync(path.join(repo, ".kondo/.cache"), { recursive: true });
   fs.writeFileSync(path.join(repo, ".kondo/.cache/activity.jsonl"), `${JSON.stringify({ ts: "2026-01-02T00:00:00.000Z", kind: "write", source: "ui", item: "a", summary: "Answered" })}\n`);
   const words = ["--user-said", "yes"];
   const calls = {
     init: [["--lang", "pt"]], status: [["--seen"]], new: [["c", "--title", "C"]], ask: [["a", "Why?"]], answer: [["a", "This", ...words]],
     project: [["--goal", "Go", ...words], ["--guideline", "Be short", ...words], ["--new-section", "voice", "--title", "Voice", "--when", "writing", ...words]],
-    set: [["a", "--next", "x"], ["a", "--pause", "later", "--until", "2099-01-01", ...words]], note: [["a", "x"], ["a", "x", "--decision", ...words]], move: [["b", "shaping"]],
+    set: [["a", "--next", "x"], ["a", "--pause", "later", "--until", "2099-01-01", ...words]], note: [["a", "x"], ["a", "x", "--decision", ...words]], check: [["full"]], move: [["b", "shaping"]],
   };
   assert.deepEqual(Object.keys(calls).sort(), Object.keys(COMMANDS).filter((c) => COMMANDS[c].options["dry-run"]).sort());
   const before = all(repo);
   for (const [name, list] of Object.entries(calls)) {
     for (const args of list) {
       const r = await run(repo, name, ...args, "--dry-run");
-      assert.equal(r.code, 0, `${name} ${args.join(" ")}: ${r.err}`);
+      if (name === "check") assert.match(r.out, /dry run[\s\S]*back to shaping/);
+      else assert.equal(r.code, 0, `${name} ${args.join(" ")}: ${r.err}`);
       assert.deepEqual(all(repo), before, name);
     }
   }
@@ -113,8 +115,9 @@ test("a card goes from idea to done by the commands", async (t) => {
   const dir = path.join(repo, ".kondo/cards/dark-theme");
   assert.match((await run(repo, "check", "dark-theme")).out, /no Design[\s\S]*no Plan/);
   fs.writeFileSync(path.join(dir, "design.md"), `## Overview\nIt follows the system ^${id}.\n\n## How it works\nx\n\n## Out of scope\nx\n`);
+  await ok("set", "dark-theme", "--design-ok", ...said);
   fs.writeFileSync(path.join(dir, "plan.md"), "---\nplan_seq: 1\n---\n## Goal\nGo\n\n## Tasks\n- [ ] Colors\n\n## Tests\n- [ ] Contrast\n- [ ] On a phone\n\n## Try it\n- Open it at night\n");
-  assert.match(await ok("check", "dark-theme"), /ready for ready, with the user's word/);
+  assert.match(await ok("check", "dark-theme"), /went to ready[\s\S]*ready for building, with the user's word/);
   assert.equal((await run(repo, "move", "dark-theme", "building")).code, 1);
   await ok("move", "dark-theme", "building", ...said);
   fs.writeFileSync(path.join(repo, "app.txt"), "dark\n");

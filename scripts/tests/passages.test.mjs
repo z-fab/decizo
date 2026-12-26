@@ -6,7 +6,7 @@ import { readCard, STAGES } from "../lib/store.mjs";
 import { decisionsOf } from "../lib/memory.mjs";
 import { readPlan } from "../lib/docs.mjs";
 import { load, notices, PASSAGES } from "../lib/gates.mjs";
-import { answer, ask, createCard, markStep, moveCard, note, setCard } from "../lib/actions.mjs";
+import { answer, ask, createCard, markStep, moveCard, note, setCard, settleCard } from "../lib/actions.mjs";
 import { checkAll, checkCard } from "../lib/check.mjs";
 import { bytes, commit, gitIn, putCard, tempRepo } from "./helpers.mjs";
 
@@ -108,9 +108,10 @@ test("check <id> lists everything at once, with the same rules as move, and is c
   fs.writeFileSync(file(repo, "a", "refs/p.html"), "x");
   fs.writeFileSync(file(repo, "a", "design.md"), `${DESIGN}\nBlue ^${id}\n\n## Prototype\n[open](refs/p.html)\n`);
   fs.writeFileSync(file(repo, "a", "plan.md"), plan({ extra: "\n## Screens\n- [ ] Home\n" }).replace("plan_seq: 1", "plan_seq: 2"));
+  assert.deepEqual(checkCard(repo, "a").missing.map((m) => m.code), ["not_released"]);
+  setCard(repo, { id: "a", designOk: true, ...OK });
   const clean = checkCard(repo, "a");
-  assert.deepEqual([clean.missing, clean.notices, clean.ok], [[], [], true]);
-  moveCard(repo, { id: "a", to: "ready", ...OK });
+  assert.deepEqual([clean.stage, clean.missing, clean.notices, clean.ok], ["ready", [], [], true]);
 });
 
 test("work without code says how to check it", (t) => {
@@ -122,19 +123,176 @@ test("work without code says how to check it", (t) => {
   moveCard(repo, { id: "a", to: "ready", ...OK });
 });
 
-test("a new decision takes the approval of the Design away; editing the text only gives a notice", (t) => {
+// --- In and out of ready, by itself ---------------------------------------------------------------
+
+const release = (repo, id = "a") => setCard(repo, { id, designOk: true, ...OK });
+const settled = (repo, id = "a", more = {}) => {
+  const text = settleCard(repo, { id, ...more });
+  return [status(repo, id), text];
+};
+
+test("the user lets the Plan be written, and a complete card goes to the end of the queue by itself", (t) => {
+  const repo = tempRepo(t);
+  putCard(repo, "first", { ...READY, status: "ready", fields: { rank: 10 } });
+  putCard(repo, "a", { body: DECISION });
+  assert.deepEqual(codes(() => release(repo)), ["no_design"]);
+  putCard(repo, "a", { body: `${DECISION}\n## Open Questions\n- [ ] Which?`, design: DESIGN });
+  assert.throws(() => setCard(repo, { id: "a", designOk: true }), /user/);
+  putCard(repo, "a", { ...READY, plan: undefined });
+  release(repo);
+  assert.deepEqual([status(repo, "a"), checkCard(repo, "a").missing.map((m) => m.code)], ["shaping", ["no_plan"]]);
+  fs.writeFileSync(file(repo, "a", "plan.md"), plan());
+  assert.equal(settled(repo)[0], "ready");
+  const card = readCard(repo, "a");
+  assert.deepEqual([card.rank, card.log.at(-1).by, card.log.at(-1).to], [20, "agent", "ready"]);
+  assert.equal(settled(repo)[1], "");
+  assert.deepEqual(checkAll(repo).errors.map((e) => e.code).filter((c) => c !== "same_id"), []);
+});
+
+test("without the user's yes a complete card stays in shaping, and it is asked once", (t) => {
   const repo = tempRepo(t);
   putCard(repo, "a", READY);
-  moveCard(repo, { id: "a", to: "ready", ...OK });
-  fs.appendFileSync(file(repo, "a", "design.md"), "\nBetter words.\n");
-  assert.deepEqual(checkCard(repo, "a").notices.map((n) => n.code), ["design_edited"]);
+  assert.deepEqual(settled(repo), ["shaping", ""]);
+  assert.deepEqual(checkCard(repo, "a").missing.map((m) => m.code), ["not_released"]);
+  assert.deepEqual(codes(() => moveCard(repo, { id: "a", to: "ready" })), ["not_released"]);
+  assert.match(release(repo).message, /went to ready/);
+  assert.equal(status(repo, "a"), "ready");
+});
+
+test("a Design that changes in ready goes back to shaping and needs a new yes, even for a comma", (t) => {
+  const repo = tempRepo(t);
+  putCard(repo, "a", READY);
+  release(repo);
+  fs.appendFileSync(file(repo, "a", "design.md"), ",");
+  assert.deepEqual(codes(() => moveCard(repo, { id: "a", to: "building", ...OK })), ["not_released"]);
+  assert.equal(settled(repo)[0], "shaping");
+  assert.equal(readCard(repo, "a").log.at(-1).note, "the Design changed");
+  assert.equal(settled(repo)[0], "shaping");
+  release(repo);
+  assert.equal(status(repo, "a"), "ready");
+});
+
+test("a Plan that changes in ready stays; an incomplete one goes back and returns with no new yes", (t) => {
+  const repo = tempRepo(t);
+  putCard(repo, "a", READY);
+  release(repo);
+  const at = file(repo, "a", "plan.md");
+  fs.writeFileSync(at, plan().replace("## Tasks", "## Files\n- Change `x`\n## Tasks"));
+  assert.deepEqual(settled(repo), ["ready", ""]);
+  fs.writeFileSync(at, "## Goal\nGo\n## Tasks\n- [ ] one\n");
+  assert.equal(settled(repo)[0], "shaping");
+  fs.writeFileSync(at, plan());
+  assert.equal(settled(repo)[0], "ready");
+});
+
+test("a question or a decision takes the card out of ready at once; one that does not change the Design does not", (t) => {
+  const repo = tempRepo(t);
+  putCard(repo, "a", READY);
+  release(repo);
+  assert.match(ask(repo, { id: "a", question: "Which color?" }).message, /back to shaping/);
+  assert.equal(status(repo, "a"), "shaping");
+  assert.match(answer(repo, { id: "a", answer: "Blue", noDesign: "only a color", ...OK }).message, /went to ready/);
   assert.equal(status(repo, "a"), "ready");
   note(repo, { id: "a", text: "Change the label", decision: true, noDesign: "only a label", ...OK });
   assert.equal(status(repo, "a"), "ready");
-  const out = note(repo, { id: "a", text: "Something else", decision: true, ...OK });
-  assert.match(out.message, /back to shaping/);
-  assert.equal(status(repo, "a"), "shaping");
+  assert.match(note(repo, { id: "a", text: "Something else", decision: true, ...OK }).message, /back to shaping/);
   assert.deepEqual(codes(() => moveCard(repo, { id: "a", to: "building", ...OK })), ["design_behind", "plan_behind"]);
+});
+
+test("a Plan asked for with a question open waits in shaping for the answer", (t) => {
+  const repo = tempRepo(t);
+  putCard(repo, "a", { ...READY, body: `${DECISION}\n## Open Questions\n- [ ] Which? <!-- ^qqqq -->` });
+  release(repo);
+  assert.equal(settled(repo)[0], "shaping");
+  answer(repo, { id: "a", answer: "This", noDesign: "a detail", ...OK });
+  assert.equal(status(repo, "a"), "ready");
+});
+
+test("starting takes the user's word; from shaping it goes straight when all is complete", (t) => {
+  const repo = tempRepo(t);
+  putCard(repo, "a", READY);
+  release(repo);
+  assert.deepEqual(codes(() => moveCard(repo, { id: "a", to: "building" })), ["user"]);
+  moveCard(repo, { id: "a", to: "building", ...OK });
+  putCard(repo, "b", READY);
+  moveCard(repo, { id: "b", to: "building", ...OK });
+  assert.equal(status(repo, "b"), "building");
+});
+
+test("an order refused in ready is refused in shaping too, until the user says yes to the new Design", (t) => {
+  const repo = tempRepo(t);
+  putCard(repo, "a", READY);
+  release(repo);
+  fs.appendFileSync(file(repo, "a", "design.md"), "More.");
+  const start = () => moveCard(repo, { id: "a", to: "building", ...OK });
+  assert.deepEqual(codes(start), ["not_released"]);
+  settled(repo);
+  assert.deepEqual([codes(start), codes(() => moveCard(repo, { id: "a", to: "ready", ...OK }))], [["not_released"], ["not_released"]]);
+  release(repo);
+  start();
+  assert.equal(status(repo, "a"), "building");
+});
+
+test("a decision takes the yes away even when an older kondo marks it as covered", (t) => {
+  const repo = tempRepo(t);
+  putCard(repo, "a", { ...READY, design: `---\ndesign_seq: 1\n---\n${DESIGN}` });
+  release(repo);
+  note(repo, { id: "a", text: "Two", decision: true, ...OK });
+  for (const name of ["design.md", "plan.md"]) fs.writeFileSync(file(repo, "a", name), fs.readFileSync(file(repo, "a", name), "utf8").replace("_seq: 1", "_seq: 2"));
+  assert.deepEqual([settled(repo)[0], checkCard(repo, "a").missing.map((m) => m.code)], ["shaping", ["not_released"]]);
+});
+
+test("a card of an older kondo stays in ready and keeps its yes; one the agent takes back does not return", (t) => {
+  const repo = tempRepo(t);
+  putCard(repo, "a", { ...READY, status: "ready" });
+  assert.deepEqual(settled(repo), ["ready", ""]);
+  fs.writeFileSync(file(repo, "a", "plan.md"), "## Goal\nGo\n");
+  assert.equal(settled(repo)[0], "shaping");
+  fs.writeFileSync(file(repo, "a", "plan.md"), plan());
+  assert.equal(settled(repo)[0], "ready");
+  fs.appendFileSync(file(repo, "a", "design.md"), "More.");
+  assert.equal(settled(repo)[0], "shaping");
+  putCard(repo, "b", { ...READY, status: "ready" });
+  ask(repo, { id: "b", question: "Which?" });
+  answer(repo, { id: "b", answer: "This", noDesign: "a detail", ...OK });
+  assert.equal(status(repo, "b"), "ready");
+  moveCard(repo, { id: "b", to: "shaping", note: "rethink" });
+  assert.deepEqual(settled(repo, "b"), ["shaping", ""]);
+});
+
+test("a card that enters ready goes after the older ones that have no place yet", (t) => {
+  const repo = tempRepo(t);
+  putCard(repo, "z", { ...READY, status: "ready", fields: { rank: 10 } });
+  putCard(repo, "y", { ...READY, status: "ready" });
+  putCard(repo, "a", READY);
+  release(repo);
+  assert.deepEqual(["z", "y", "a"].map((id) => readCard(repo, id).rank), [10, 20, 30]);
+});
+
+test("a paused card does not enter ready, and one that leaves it stays paused", (t) => {
+  const repo = tempRepo(t);
+  putCard(repo, "a", READY);
+  setCard(repo, { id: "a", pause: "later", until: "the cover", ...OK });
+  release(repo);
+  assert.equal(settled(repo)[0], "shaping");
+  setCard(repo, { id: "a", pause: "later", until: "the cover", designOk: true, ...OK });
+  assert.equal(status(repo, "a"), "shaping");
+  assert.match(setCard(repo, { id: "a", resume: true, ...OK }).message, /went to ready/);
+  setCard(repo, { id: "a", pause: "later", until: "the cover", ...OK });
+  assert.deepEqual(settled(repo), ["ready", ""]);
+  ask(repo, { id: "a", question: "Which?" });
+  assert.deepEqual([status(repo, "a"), readCard(repo, "a").hold], ["shaping", "later"]);
+});
+
+test("in the other stages check changes nothing, and neither does a dry run or a check of the project", (t) => {
+  const repo = tempRepo(t);
+  for (const stage of ["idea", "building", "review", "done", "archived"]) putCard(repo, stage, { ...READY, status: stage, fields: { design_ok: "1:0000" } });
+  putCard(repo, "a", { ...READY, status: "ready", plan: undefined });
+  const before = bytes(path.join(repo, ".kondo/cards"));
+  for (const stage of ["idea", "building", "review", "done", "archived"]) assert.deepEqual(settled(repo, stage), [stage, ""]);
+  assert.match(settled(repo, "a", { dryRun: true })[1], /back to shaping/);
+  checkAll(repo);
+  assert.deepEqual(bytes(path.join(repo, ".kondo/cards")), before);
 });
 
 test("the limit of work and the order of the queue only warn", (t) => {

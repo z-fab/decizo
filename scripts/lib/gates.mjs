@@ -5,13 +5,37 @@ import { openQuestions } from "./memory.mjs";
 import { lastDecision, planBehind, planOpen, readDesign, readPlan } from "./docs.mjs";
 import { cleanRef, deliveryOf, refProblem } from "./delivery.mjs";
 
+export const OTHER_DESIGN = "the Design changed after it was shown: read the new one and decide again";
 const need = (code, message) => ({ code, message });
 const some = (list, n = 3) => `${list.slice(0, n).map((x) => `"${x.length > 70 ? `${x.slice(0, 69)}…` : x}"`).join(", ")}${list.length > n ? ` and ${list.length - n} more` : ""}`;
+
+// The words of the user on a Design hold for the text they saw. Before 3.5 a card could be in ready with no
+// record of it: there, being in ready was the record.
+export function released(card, design) {
+  const [seen, hash] = String(card.doc.data.design_ok || "").split(":");
+  return hash ? hash === design.hash && Number(seen) >= lastDecision(card) : card.status === "ready";
+}
+const designGaps = (view) => inStep(view).filter((m) => ["no_design", "design_behind", "design_links"].includes(m.code));
+// The Design can be shown to the user, who says if the Plan can be written.
+export const designReady = (view) => !openQuestions(view.card).length && !designGaps(view).length;
+
+// A card in ready with no record of the yes: the Design it has now is the one to compare with later.
+export const unrecorded = (view) => view.card.status === "ready" && !view.card.doc.data.design_ok && !designGaps(view).length;
+
+// What puts a card in ready, and keeps it there. An order of the user covers a Design they never said yes
+// to; it does not cover one that changed after their yes, or running check would make a refused order pass.
+export function complete(view, byUser = false) {
+  const { card, design } = view;
+  const out = definition(view);
+  if ((byUser && !card.doc.data.design_ok) || released(card, design) || designGaps(view).length) return out;
+  const why = card.doc.data.design_ok ? "the Design changed after the user let the Plan be written" : "the user has not said yet that the Plan can be written from this Design";
+  return [...out, need("not_released", `${why}: sum up the Design, ask, and record the answer with kondo set ${card.id} --design-ok --user-said "..."`)];
+}
 
 // Everything a definition needs, all at once.
 function definition({ repo, card, design, plan, input }) {
   const out = [];
-  if (input?.design && input.design !== design.hash) out.push(need("other_design", "the Design changed after it was shown: read the new one and decide again"));
+  if (input?.design && input.design !== design.hash) out.push(need("other_design", OTHER_DESIGN));
   const open = openQuestions(card);
   if (open.length) out.push(need("open_questions", `${open.length} open question(s): ${some(open.map((q) => q.text))}`));
   out.push(...inStep({ repo, card, design, plan }));
@@ -101,9 +125,9 @@ const summary = ({ card }) => (card.summary.trim() ? [] : [need("summary", "the 
 // from, to, whose decision, what it needs.
 export const PASSAGES = [
   { from: "idea", to: "shaping", by: "agent", needs: summary },
-  { from: "shaping", to: "ready", by: "user", needs: definition, approvesDesign: true },
-  { from: "shaping", to: "building", by: "user", needs: definition, approvesDesign: true },
-  { from: "ready", to: "building", by: "user", needs: definition, approvesDesign: true },
+  { from: "shaping", to: "ready", by: "agent", needs: (view) => complete(view, view.actor?.by === "user") },
+  { from: "shaping", to: "building", by: "user", needs: (view) => complete(view, true), approvesDesign: true },
+  { from: "ready", to: "building", by: "user", needs: (view) => complete(view), approvesDesign: true },
   { from: "ready", to: "shaping", by: "agent", needs: reason },
   { from: "building", to: "shaping", by: "agent", needs: reason },
   { from: "building", to: "review", by: "agent", needs: delivered },
@@ -139,7 +163,7 @@ export function evaluate(view, to, input, actor) {
   }
   const out = held(card, to);
   if (rule.by === "user" && actor.by !== "user") out.push(need("user", needsUser(`Moving "${card.id}" to ${to}`)));
-  return [...out, ...rule.needs({ ...view, input })];
+  return [...out, ...rule.needs({ ...view, input, actor })];
 }
 
 // The same rules before anyone asks: what the card still needs for its next stage. For a card in
@@ -147,6 +171,16 @@ export function evaluate(view, to, input, actor) {
 export function missing(view) {
   const to = FORWARD[view.card.status];
   return to ? { to, by: passage(view.card.status, to).by, missing: [...held(view.card, to), ...passage(view.card.status, to).needs({ ...view, input: null })] } : { to: "", by: "", missing: [] };
+}
+
+const WHY = { not_released: "the Design changed", open_questions: "there is an open question", no_design: "the Design is not complete", design_behind: "the Design is not complete", design_links: "the Design is not complete" };
+// The stage a card should be in by itself: ready when it is complete, shaping when it is not any more.
+export function rightStage(view) {
+  const { card } = view;
+  if (card.mergedInto || !["shaping", "ready"].includes(card.status)) return null;
+  const gaps = complete(view);
+  if (card.status === "shaping") return gaps.length || card.hold ? null : { to: "ready", why: "the Design and the Plan are complete", short: "the Design and the Plan are complete" };
+  return gaps.length ? { to: "shaping", why: gaps[0].message, short: WHY[gaps[0].code] || "the Plan is not complete" } : null;
 }
 
 // Points that do not stop anything.
@@ -157,7 +191,7 @@ export function notices({ card, design, plan }) {
     if (absent.length && !design.seq) out.push(need("design_sections", `the Design has no section for ${absent.map((a) => a[1]).join(", ")}`));
     const [seen, hash] = String(card.doc.data.design_ok || "").split(":");
     // With a newer decision the text had to change, and the words of the user are in that decision.
-    if (hash && hash !== design.hash && Number(seen) === lastDecision(card)) out.push(need("design_edited", "the Design text changed after the user approved it, with no new decision"));
+    if (["building", "review"].includes(card.stage) && hash && hash !== design.hash && Number(seen) === lastDecision(card)) out.push(need("design_edited", "the Design text changed after the user approved it, with no new decision"));
   }
   if (card.stage === "review" && design.uncovered.length) out.push(need("after_delivery", `${design.uncovered.length} decision(s) made after this delivery are not in it: ${design.uncovered.slice(0, 3).map((d) => `^${d.id}`).join(", ")}`));
   if (plan.exists && ["building", "review"].includes(card.stage)) {

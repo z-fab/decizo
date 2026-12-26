@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { KondoError, assertReady, fail, findRoot } from "./store.mjs";
 import { recall } from "./memory.mjs";
-import { answer, ask, createCard, moveCard, note, setCard } from "./actions.mjs";
+import { answer, ask, createCard, moveCard, note, setCard, settleCard } from "./actions.mjs";
 import { checkAll, checkCard } from "./check.mjs";
 import { changeProject, init, readProject, readSection } from "./project.mjs";
 import { brief, briefText, markSeen, overview, statusText, unread } from "./views.mjs";
@@ -24,9 +24,9 @@ export const COMMANDS = {
   },
   new: { usage: '<id> --title "…" --summary "…" [--area <a>]… [--milestone "…"] [--follows <id>] [--related <id>]', about: "a new card, in idea", args: ["id"], options: { title: "text", summary: "text", area: "list", milestone: "text", follows: "list", related: "list", ...said, ...write } },
   set: {
-    usage: '<id> [--title|--summary|--next|--blocked|--milestone "…"] [--area <a>]… [--follows|--related|--unlink <id>] [--position <n>] [--pause "why" --until <date|"condition">] [--resume] [--commit <sha>]',
-    about: "change a card; pause, resume and position take --user-said; --commit says where a checkout delivery was committed", args: ["id"],
-    options: { title: "text", summary: "text", next: "text", blocked: "text", area: "list", milestone: "text", follows: "list", related: "list", unlink: "list", position: "text", pause: "text", until: "text", resume: "flag", commit: "text", ...said, ...write },
+    usage: '<id> [--title|--summary|--next|--blocked|--milestone "…"] [--area <a>]… [--follows|--related|--unlink <id>] [--position <n>] [--pause "why" --until <date|"condition">] [--resume] [--design-ok] [--commit <sha>]',
+    about: "change a card; pause, resume, position and design-ok (the Plan can be written) take --user-said; --commit says where a checkout delivery was committed", args: ["id"],
+    options: { title: "text", summary: "text", next: "text", blocked: "text", area: "list", milestone: "text", follows: "list", related: "list", unlink: "list", position: "text", pause: "text", until: "text", resume: "flag", "design-ok": "flag", commit: "text", ...said, ...write },
   },
   ask: { usage: '<id> "<question>" [--option "…"]…', about: "open a question for the user", args: ["id", "question"], options: { option: "list", ...write } },
   answer: { usage: '<id> "<answer>" [--question ^id] [--why "…"] [--no-design-change "why"] --user-said "…" | --source ^id', about: "record the user's answer", args: ["id", "answer"], options: { question: "text", why: "text", "no-design-change": "text", source: "text", ...said, ...write } },
@@ -37,10 +37,10 @@ export const COMMANDS = {
   },
   move: {
     usage: '<id> <stage> [--ref commit:<sha>|PR#<n>|tag:<t>|<url>|checkout] [--file <path>]… [--note "…"] [--adjust "…"]… [--delivery <d>] [--accept "…"]… [--superseded-by <id>]',
-    about: "ready, building, done, archived and returns from review take --user-said", args: ["id", "stage"],
+    about: "building, done, archived and returns from review take --user-said", args: ["id", "stage"],
     options: { ref: "text", file: "list", note: "text", adjust: "list", delivery: "text", accept: "list", "superseded-by": "text", ...said, ...write },
   },
-  check: { usage: "[<id>]", about: "all a card needs for its next stage, or what is wrong in the project", args: ["id?"], options: {} },
+  check: { usage: "[<id>]", about: "all a card needs for its next stage, and in or out of ready it goes; or what is wrong in the project", args: ["id?"], options: { ...write } },
   board: { usage: "[--open] [--port <n>] [--out <file.html>]", about: "the board in the browser, or a read-only file", args: [], options: { open: "flag", port: "text", out: "text" } },
 };
 
@@ -155,7 +155,7 @@ const RUN = {
     const out = createCard(repo, { id, title: v.title, summary: v.summary, area: v.area, milestone: v.milestone, follows: v.follows, related: v.related, userSaid: v["user-said"], dryRun: v["dry-run"] });
     return plain({ ...out, warnings: out.like.map((c) => `similar words in another card, check if it is the same subject: ${c.id} (${c.stage}) — ${c.title}`) }, v);
   },
-  set: (repo, [id], v) => plain(setCard(repo, { id, title: v.title, summary: v.summary, next: v.next, blocked: v.blocked, area: v.area, milestone: v.milestone, follows: v.follows, related: v.related, unlink: v.unlink, rank: v.position, pause: v.pause, until: v.until, resume: v.resume, commit: v.commit, userSaid: v["user-said"], dryRun: v["dry-run"] }), v),
+  set: (repo, [id], v) => plain(setCard(repo, { id, title: v.title, summary: v.summary, next: v.next, blocked: v.blocked, area: v.area, milestone: v.milestone, follows: v.follows, related: v.related, unlink: v.unlink, rank: v.position, pause: v.pause, until: v.until, resume: v.resume, commit: v.commit, designOk: v["design-ok"], userSaid: v["user-said"], dryRun: v["dry-run"] }), v),
   ask: (repo, [id, question], v) => plain(ask(repo, { id, question, options: v.option, dryRun: v["dry-run"] }), v),
   answer: (repo, [id, text], v) => plain(answer(repo, { id, answer: text, question: v.question, why: v.why, noDesign: v["no-design-change"], source: v.source, userSaid: v["user-said"], dryRun: v["dry-run"] }), v),
   note: (repo, [id, text], v) => plain(note(repo, { id, text, decision: v.decision, why: v.why, replaces: v.replaces, noDesign: v["no-design-change"], source: v.source, exception: v.exception, userSaid: v["user-said"], dryRun: v["dry-run"] }), v),
@@ -163,10 +163,11 @@ const RUN = {
     const out = moveCard(repo, { id, to, ref: v.ref, files: v.file, note: v.note, adjust: v.adjust, accept: v.accept, delivery: v.delivery, supersededBy: v["superseded-by"], userSaid: v["user-said"], dryRun: v["dry-run"] });
     return plain(out, v);
   },
-  check: (repo, [id]) => {
+  check: (repo, [id], v) => {
     if (id) {
-      const data = checkCard(repo, id);
-      const text = [`${id} (${data.stage})${data.ok ? data.next ? `: ready for ${data.next}${data.by === "user" ? ", with the user's word" : ""}` : ": nothing wrong" : ""}`,
+      const moved = settleCard(repo, { id, dryRun: v["dry-run"] });
+      const data = { ...checkCard(repo, id), moved, ...(v["dry-run"] ? { dryRun: true } : {}) };
+      const text = [...(moved ? [`${v["dry-run"] ? "[dry run, nothing was written] " : ""}${moved}`] : []), `${id} (${data.stage})${data.ok ? data.next ? `: ready for ${data.next}${data.by === "user" ? ", with the user's word" : ""}` : ": nothing wrong" : ""}`,
         ...list("Wrong", data.errors.map((e) => e.message)), ...list(`Missing for ${data.next}`, data.missing.map((m) => m.message)), ...list("Notices", data.notices.map((n) => n.message))].join("\n");
       return { data, text, code: data.ok ? 0 : 1 };
     }

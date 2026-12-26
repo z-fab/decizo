@@ -3,7 +3,7 @@ import path from "node:path";
 import { astray, STAGES, readCard, readCards, relative, scan } from "./store.mjs";
 import { memoryOf, questionsOf, readWitness, tampered } from "./memory.mjs";
 import { atHead, deliveryOf } from "./delivery.mjs";
-import { inStep, load, missing, notices } from "./gates.mjs";
+import { inStep, load, missing, notices, rightStage } from "./gates.mjs";
 import { badUses, needsDefinition, readProject } from "./project.mjs";
 
 // Facts that should never happen to a card file: { level: "error" | "warning", code, message }.
@@ -69,7 +69,9 @@ export function checkAll(repo) {
   for (const card of cards) {
     const view = load(repo, card);
     for (const entry of integrity(repo, view, ctx)) out.push({ id: card.id, ...entry });
-    if (["ready", "building"].includes(card.status) && !card.hold) for (const m of inStep(view)) out.push({ id: card.id, level: "warning", ...m });
+    const right = rightStage(view);
+    if (right) out.push({ id: card.id, level: "warning", code: "stage", message: `it should be in ${right.to} (${right.short}): kondo check ${card.id}` });
+    if (card.status === "building" && !card.hold) for (const m of inStep(view)) out.push({ id: card.id, level: "warning", ...m });
     for (const e of [...memoryOf(card), ...questionsOf(card)]) {
       if (!e.id) continue;
       if (owners.has(e.id)) out.push({ id: card.id, level: "error", code: "same_id", message: `^${e.id} is also used in "${owners.get(e.id)}"` });

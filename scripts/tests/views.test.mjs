@@ -5,7 +5,7 @@ import path from "node:path";
 import { brief, briefText, overview, statusText } from "../lib/views.mjs";
 import { changeProject, init, readProject, readSection } from "../lib/project.mjs";
 import { moveCard, note, setCard } from "../lib/actions.mjs";
-import { checkCard } from "../lib/check.mjs";
+import { checkAll, checkCard } from "../lib/check.mjs";
 import { bytes, putCard, tempRepo } from "./helpers.mjs";
 
 const OK = { userSaid: "vale para tudo" };
@@ -49,7 +49,25 @@ test("a card is stopped after 14 days, never while paused, and comes back when t
   assert.deepEqual(kinds("2026-02-01"), ["back"]);
   put(repo, "config", "stale.days: 3\n");
   putCard(repo, "b", { status: "ready" });
-  assert.deepEqual(kinds("2026-01-05"), ["stale"]);
+  assert.deepEqual(kinds("2026-01-05"), ["stage", "stale"]);
+});
+
+test("a Design that waits for the user and a card in the wrong stage are shown, and reading moves nothing", (t) => {
+  const repo = tempRepo(t);
+  const plan = "## Goal\nGo\n## Tasks\n- [ ] one\n## Tests\n- [ ] a check\n";
+  putCard(repo, "a", { status: "shaping", design: "It does this.\n" });
+  putCard(repo, "b", { status: "shaping", design: "It does this.\n", body: "## Open Questions\n- [ ] Which?" });
+  putCard(repo, "c", { status: "ready", design: "It does this.\n", plan: plan.replace("- [ ] a check", "") });
+  putCard(repo, "d", { status: "ready", design: "It does this.\n", plan });
+  const before = bytes(path.join(repo, ".kondo/cards"));
+  const o = overview(repo);
+  assert.deepEqual(o.designs.map((d) => d.id), ["a"]);
+  assert.deepEqual(o.alerts.filter((a) => a.kind === "stage").map((a) => a.id), ["c"]);
+  assert.match(statusText(o), /design {3}a .*can the Plan be written\?[\s\S]*c: it should be in shaping \(the Plan is not complete\): kondo check c/);
+  assert.ok(checkAll(repo).warnings.some((w) => w.id === "c" && w.code === "stage"));
+  assert.deepEqual(bytes(path.join(repo, ".kondo/cards")), before);
+  setCard(repo, { id: "a", designOk: true, ...OK });
+  assert.deepEqual(overview(repo).designs, []);
 });
 
 test("finished work left in building is a notice in status and at the start of a session, until it is delivered", (t) => {

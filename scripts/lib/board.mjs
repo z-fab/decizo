@@ -7,7 +7,7 @@ import { fail, inside, leaves, paths, readAreas, readCards, readConfig, readText
 import { live, memoryOf, openQuestions } from "./memory.mjs";
 import { linksIn } from "./docs.mjs";
 import { deliveryOf } from "./delivery.mjs";
-import { load, missing } from "./gates.mjs";
+import { designReady, load, missing, released } from "./gates.mjs";
 import { readSteps, stepsKey } from "./actions.mjs";
 import { lastChange, overview, pace } from "./views.mjs";
 import { readProject, readSection } from "./project.mjs";
@@ -115,7 +115,7 @@ export function boardData(repo, { now = new Date(), live: isLive = false } = {})
       questions: openQuestions(card).map((q) => ({ id: q.id, text: q.text, options: q.options })),
       memory: live(memory).map(entry), replaced: memory.filter((e) => e.replacedBy).map(entry),
       log: card.log.map(event),
-      design: { exists: design.exists, text: design.text, hash: design.hash, updated: design.updated, uses: design.uses, uncovered: design.uncovered.map((d) => d.id), broken: design.broken },
+      design: { exists: design.exists, text: design.text, hash: design.hash, updated: design.updated, uses: design.uses, ready: designReady(view), released: released(card, design), uncovered: design.uncovered.map((d) => d.id), broken: design.broken },
       plan: { exists: plan.exists, goal: plan.goal, approach: plan.approach, manualWhy: plan.manualWhy, tryIt: plan.tryIt, tasks: plan.tasks.map(({ at: _, ...t }) => t), checks: plan.checks.map(({ at: _, ...c }) => c), images: linksIn(plan.text).filter((l) => l.image).map((l) => ({ target: l.target, text: l.text })) },
       delivery: card.mergedInto ? null : deliveryOf(repo, card, plan), toMove: next,
       steps: active && ["shaping", "ready", "review"].includes(card.stage) ? readSteps(repo, card.id, stepsKey(card, design, plan, repo)) : [],

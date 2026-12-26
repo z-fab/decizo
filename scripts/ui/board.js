@@ -345,7 +345,7 @@ const DO = {
   decide: async ({ v }) => {
     const c = here();
     const start = v === "start";
-    await act(v, { id: c.id, design: c.design.hash }, { message: start ? t("Started: the agent can build it") : t("Approved: it is in your queue"), chat: start ? t("I approve starting “{title}” ({id})", { title: c.title, id: c.id }) : t("I approve “{title}” ({id}) for the queue", { title: c.title, id: c.id }) }) && toTurn();
+    await act(v, { id: c.id, design: c.design.hash }, { message: start ? t("Started: the agent can build it") : t("Noted: the agent can write the Plan"), chat: start ? t("I approve starting “{title}” ({id})", { title: c.title, id: c.id }) : t("The Design of “{title}” ({id}) is good: write the Plan", { title: c.title, id: c.id }) }) && toTurn();
   },
   approve: () => {
     const c = here();

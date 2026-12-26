@@ -43,6 +43,8 @@ No npm dependencies. The page is one file with everything inside.
 
 **One transaction.** Writes are collected, checked and applied together under one lock. `--dry-run` stops before the last step, so no command can write by omission.
 
+**Ready is a fact, not an approval.** A card is in ready when it is complete, so kondo moves it by itself, in both directions, when a question, an answer, a decision or the yes of the user is recorded, when a pause ends, and in `check <id>`. Editing a file moves nothing until one of these runs; `status` points to it meanwhile. The user decides two other things: that the Design is good enough for the Plan, and that the work can start. The Plan comes after the Design so that the two are not rewritten together.
+
 **The approval belongs to what was seen.** The approval of a Design keeps the number of the last decision and a hash of the text. The approval of a delivery names its identity, made of the card, the reference, the round, the tasks and the proofs. For uncommitted work, it includes a fingerprint of the files. When any of these changes, the user is asked again.
 
 **A register of who wrote.** Each line with the user's words that kondo writes is also noted in `.kondo/.cache/`. `check` compares, and points to one that appeared in another way. It is a safeguard against mistakes, not against bad intent.

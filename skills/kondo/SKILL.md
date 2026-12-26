@@ -43,15 +43,20 @@ More in `../../references/shaping.md`.
 |---|---|---|
 | idea | noted, nobody is defining it | `new` |
 | shaping | being defined, with the user | the definition really started: `move <id> shaping`, and tell the user |
-| ready | the user's queue | Design and Plan complete, no open question, and their approval |
-| building | being made | the same check again, and their order. "Go ahead and build it" takes a card straight from shaping |
+| ready | complete, in the user's queue | by itself, in `check <id>`: their yes to the Design, both documents complete, no open question. It leaves by itself too |
+| building | being made | their order, always. "Go ahead and build it" takes a complete card straight from shaping |
 | review | delivered, waiting for the user | tasks finished, proofs written, steps to try |
 | done | approved. It does not reopen | they approve that delivery |
 | archived | left the board | they confirm, with `--note "why"` |
 
-**Shaping.** Always starts with a round of questions: read `../../references/shaping.md`. Find out the facts yourself, then ask together everything that only the user can answer now, each with the answer you recommend, in the chat and in the card (`ask`). Repeat until no answer would change the Design. In any other stage, do the same when a choice of theirs is open. Record each answer (`answer`) and other choices (`note --decision`), with `--why` when they gave a reason. If the choice does not change the Design, add `--no-design-change "why"`. Then write the Design and the Plan, run `check`, and **summarize both in the chat**: what will be made, what stays out, how it will be proven. Ask for the approval.
+**Shaping.** The definition always starts with a round of questions: read `../../references/shaping.md`. Find out the facts yourself, then ask together everything that only the user can answer now, each with the answer you recommend, in the chat and in the card (`ask`). Repeat until no answer would change the Design. In any other stage, do the same when a choice of theirs is open. Record each answer (`answer`) and other choices (`note --decision`), with `--why` when they gave a reason. If the choice does not change the Design, add `--no-design-change "why"`. Then:
 
-**Building.** Mark tasks in the Plan as you go (`[/]` doing, `[x]` done). The user asks for something more: add it under Tasks before you do it, even when it is small. Keep `set <id> --next "..."` true, and `--blocked "..."` when stuck. If the Design does not work in practice, stop, `move <id> shaping --note "why"`, and explain. A decision that changes the Design of a ready card sends it back to shaping by itself.
+1. Write only the **Design**. Sum it up in the chat (what will be made, what stays out, what you chose) and ask: is it good, and can I write the Plan? Adjust it until they say yes; no Plan before that.
+2. On their yes, `set <id> --design-ok --user-said "..."`, write the **Plan** and run `check <id>`: the card goes to ready. Say how it will be proven, and ask if you can start.
+
+"Plan it and build it" is the yes and the order to start: go on without asking, unless the Design changes or a question opens. Asked for the Plan with a question still open? Write it; the card waits in shaping. A Design that changes needs a new yes.
+
+**Building.** Mark tasks in the Plan as you go (`[/]` doing, `[x]` done). The user asks for something more: add it under Tasks before you do it, even when it is small. Keep `set <id> --next "..."` true, and `--blocked "..."` when stuck. If the Design does not work in practice, stop, `move <id> shaping --note "why"`, and explain.
 
 **Delivering.** Finished the last task? Deliver in the same turn, without asking. Waiting for the user (to try it, allow the push, merge, release or install) is what review is for: never a task of the Plan, nor a reason to stay in building. Run the tests, write each proof in the Plan, compare each screen with the prototype. Then `move <id> review --ref commit:<sha> --note "what was delivered"`. For uncommitted work use `--ref checkout`, with one `--file <path>` for each file or folder of the card: it is required when another card is in building or review. Read what it says was left out, and tell the user if something is missing. What you could not prove stays unchecked, and you say so. A failed check cannot be delivered. If the code or the Plan changes after the delivery, deliver again.
 
@@ -61,11 +66,13 @@ More in `../../references/shaping.md`.
 
 **Stopped cards.** After 14 days without change in shaping or ready, ask: resume, pause or archive? A pause needs a date or a condition: `set <id> --pause "why" --until <2027-03-01|"condition"> --user-said "..."`.
 
-## The Design is for the user
+## The Design and the Plan
 
-Short, plain words, with no code unless the subject is code. In this order: a summary of a few lines; an overview with a diagram (Mermaid flowchart); how it works, including when it goes wrong; the prototype, when there is a screen; the decisions with the reason and what was discarded; `## Out of scope`. Large cards get one diagram for each part. Cite each decision by its id (`^ab12`): that is how kondo knows the Design covers it. Rewrite it in place; no section for each round or date. Long material goes to `refs/`.
+Read `../../references/writing.md` before writing either one.
 
-## The Plan is for the agent
+**The Design is for the user,** in short, plain words: the problem and the result, how it works, what they decided apart from what you chose, `## Out of scope`. Cite each decision by its id (`^ab12`): that is how kondo knows the Design covers it. Rewrite it in place.
+
+**The Plan is for the agent:** another one could build from it without asking. Real files, exact limits, testable tasks, the cases that usually break. No finished code, no vague line. A small card has a short Plan.
 
 ```markdown
 ---
@@ -73,6 +80,9 @@ plan_seq: 4
 ---
 ## Goal
 ## Approach
+## Files
+## Interfaces
+## Limits
 ## Tasks
 - [ ] Something to do
 - [x] ~~Something dropped~~ — skipped: why
@@ -85,7 +95,7 @@ plan_seq: 4
 1. A step for the user
 ```
 
-`plan_seq` is the number of the last decision the Plan takes into account (`brief` shows it). `Screens` is needed when the Design has a prototype. For work without code, `## How to check` replaces Tests, with a line saying why there is no automated test. More in `../../references/format.md`, from the folder of this file.
+`plan_seq` is the number of the last decision the Plan takes into account (`brief` shows it). `Files`, `Interfaces` and `Limits` come when they help. `Screens` is needed when the Design has a prototype. For work without code, `## How to check` replaces Tests, with a line saying why there is no automated test. More in `../../references/format.md`, from the folder of this file.
 
 ## The Project
 

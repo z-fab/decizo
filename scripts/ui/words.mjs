@@ -18,7 +18,7 @@ const PT = {
   "The number is how many days the card is in the stage; the ring fills up as it takes longer than expected.": "O número é há quantos dias o cartão está na etapa; o anel enche conforme ele demora além do esperado.",
   "Keys: arrows move between cards, Enter opens, / searches, c notes an idea, Esc closes.": "Teclas: setas andam entre os cartões, Enter abre, / busca, c anota uma ideia, Esc fecha.",
   "The pause ended": "A pausa acabou", "Paused": "Pausado", "Waiting for your approval": "Esperando a sua aprovação", "Not ready any more": "Não está mais pronto", "#{n} in your queue": "{n}º da sua fila",
-  "writing the Design": "escrevendo o Design", "bringing your decisions into the Design": "levando as suas decisões para o Design", "writing the Plan": "escrevendo o Plan", "fixing points of the Design and the Plan": "corrigindo pontos do Design e do Plan",
+  "writing the Design": "escrevendo o Design", "bringing your decisions into the Design": "levando as suas decisões para o Design", "putting it in your queue": "colocando na sua fila", "writing the Plan": "escrevendo o Plan", "fixing points of the Design and the Plan": "corrigindo pontos do Design e do Plan",
   "Blocked": "Bloqueado", "Now": "Agora", "Next": "A seguir", "Your review": "Sua revisão", "It has to be delivered again": "Precisa ser entregue de novo", "Merged into {title}": "Juntado em {title}", "The agent is working on it": "O agente está trabalhando nele",
   "{n} open question": "{n} pergunta em aberto", "{n} open questions": "{n} perguntas em aberto", "Stopped for {n} day": "Parado há {n} dia", "Stopped for {n} days": "Parado há {n} dias", "{n} failed": "{n} com falha", "{n} without proof": "{n} sem prova", "{n} linked card": "{n} cartão ligado", "{n} linked cards": "{n} cartões ligados",
   "{n}/{m} tasks": "{n}/{m} tarefas", "{n}/{m} tests": "{n}/{m} testes",
@@ -35,7 +35,7 @@ const PT = {
   "Review": "Revisar", "Read": "Ler", "Answer": "Responder", "Decide": "Decidir", "Start next": "Começar o próximo", "Open": "Abrir", "Just so you know": "Só para você saber",
   "Try it, then approve or ask for changes.": "Teste e depois aprove ou peça ajustes.", "It changed after the delivery: the agent has to deliver it again": "Mudou depois da entrega: o agente precisa entregar de novo", "A check failed: it cannot be approved": "Uma conferência falhou: não dá para aprovar",
   "{n} item was not verified: you accept it or not": "{n} item não foi verificado: você aceita ou não", "{n} items were not verified: you accept them or not": "{n} itens não foram verificados: você aceita ou não", "Everything has proof": "Tudo tem prova",
-  "The Design is ready to read.": "O Design está pronto para ler.", "Approve it and the card enters your queue": "Aprove e o cartão entra na sua fila", "The 3 that free the most work, of {n}.": "As 3 que mais destravam trabalho, de {n}.", "The agent cannot go on with these without you.": "O agente não consegue seguir com estas sem você.",
+  "The Design is ready to read.": "O Design está pronto para ler.", "Say if the Plan can be written": "Diga se o Plan pode ser escrito", "The 3 that free the most work, of {n}.": "As 3 que mais destravam trabalho, de {n}.", "The agent cannot go on with these without you.": "O agente não consegue seguir com estas sem você.",
   "These cards stopped: resume, pause or archive.": "Estes cartões pararam: retome, pause ou arquive.", "First in your queue. The agent starts when you approve.": "O primeiro da sua fila. O agente começa quando você aprova.", "{n} task planned": "{n} tarefa planejada", "{n} tasks planned": "{n} tarefas planejadas",
   "The agent is building it: {n} of {m} tasks done": "O agente está construindo: {n} de {m} tarefas feitas",
   // Your turn
@@ -48,14 +48,14 @@ const PT = {
   "Try it": "Testar", "Look at the delivery": "Olhar a entrega", "The agent left no steps to try. You can ask for them.": "O agente não deixou passos para testar. Você pode pedir.", "Mark as done": "Marcar como feito", "Marked as done by you": "Marcado como feito por você",
   "Accept what was not verified": "Aceitar o que não foi verificado", "These have no proof. Accept each one as it is, or ask for changes.": "Estes não têm prova. Aceite cada um como está, ou peça mudanças.", "Accepted by you": "Aceito por você", "Accepted": "Aceito", "Accept as it is": "Aceitar assim",
   "Read the Design": "Ler o Design", "It says what will be made and what stays out.": "Ele diz o que será feito e o que fica de fora.", "Mark as read": "Marcar como lido", "Marked as read by you": "Marcado como lido por você", "Open the Design": "Abrir o Design",
-  "Approve the start": "Aprovar o início", "Approve for the queue": "Aprovar para a fila", "Ask for changes…": "Pedir ajustes…", "Approve…": "Aprovar…", "Optional": "Opcional", "You can decide without these.": "Dá para decidir sem estes.", "Nothing here holds the card.": "Nada aqui segura o cartão.",
+  "Approve the start": "Aprovar o início", "Let the agent write the Plan": "Liberar o Plan", "Ask for changes…": "Pedir ajustes…", "Approve…": "Aprovar…", "Optional": "Opcional", "You can decide without these.": "Dá para decidir sem estes.", "Nothing here holds the card.": "Nada aqui segura o cartão.",
   "Start when you want.": "Comece quando quiser.", "Say this to the agent in the chat, and the card goes to Shaping.": "Diga isto ao agente no chat, e o cartão vai para Shaping.", "Let us define “{title}” ({id})": "Vamos definir “{title}” ({id})",
   "Paused.": "Pausado.", "Back: {when}": "Volta: {when}", "Nothing for you now.": "Nada para você agora.", "The agent is {doing}.": "O agente está {doing}.", "The card comes back to you in Review.": "O cartão volta para você em Review.",
   "Nothing left for you.": "Nada pendente para você.", "Done does not reopen. A new request becomes a new card.": "Done não reabre. Um pedido novo vira um cartão novo.",
   "Something changed after the delivery, so it cannot be approved. The agent has to deliver it again.": "Algo mudou depois da entrega, então não dá para aprovar. O agente precisa entregar de novo.", "A check failed, so it cannot be approved: {name}": "Uma conferência falhou, então não dá para aprovar: {name}", "To approve, first accept what was not verified.": "Para aprovar, antes aceite o que não foi verificado.",
   "{n} step above is still open. You can decide anyway.": "{n} passo acima ainda está aberto. Você pode decidir mesmo assim.", "{n} steps above are still open. You can decide anyway.": "{n} passos acima ainda estão abertos. Você pode decidir mesmo assim.", "Your steps are done.": "Os seus passos estão feitos.",
-  "After that, the agent finishes the Design and the Plan and asks for your approval.": "Depois disso, o agente termina o Design e o Plan e pede a sua aprovação.", "Nothing else for you now. The agent goes on from here.": "Nada mais para você agora. O agente segue daqui.", "After that, the agent goes on.": "Depois disso, o agente segue.", "Nothing else for you now.": "Nada mais para você agora.",
-  "Approve or ask for changes": "Aprovar ou pedir ajustes", "Approve it for the queue": "Aprovar para a fila", "All done": "Tudo feito", "{n} of {m} done": "{n} de {m} feitos",
+  "After that, the agent finishes the Design and asks if the Plan can be written.": "Depois disso, o agente termina o Design e pergunta se o Plan pode ser escrito.", "Nothing else for you now. The agent goes on from here.": "Nada mais para você agora. O agente segue daqui.", "After that, the agent goes on.": "Depois disso, o agente segue.", "Nothing else for you now.": "Nada mais para você agora.",
+  "Approve or ask for changes": "Aprovar ou pedir ajustes", "Can the Plan be written?": "O Plan pode ser escrito?", "All done": "Tudo feito", "{n} of {m} done": "{n} de {m} feitos",
   // Overview of a card
   "Overview": "Visão geral", "Tasks": "Tarefas", "Tests": "Testes", "Screens compared": "Telas comparadas", "Screens": "Telas", "Skipped: {why}": "Pulada: {why}", "no reason written": "sem motivo escrito", "Failed: {why}": "Falhou: {why}", "Proof:": "Prova:", "Proof of the delivery before: {proof}": "Prova da entrega anterior: {proof}",
   "What it is": "O que é", "No summary yet.": "Sem resumo ainda.", "Open questions": "Perguntas em aberto", "They can wait until we define this card.": "Podem esperar até definirmos este cartão.", "What it will do": "O que vai fazer", "The Design is not written yet.": "O Design ainda não foi escrito.",
@@ -67,7 +67,7 @@ const PT = {
   "Why: {why}": "Por quê: {why}", "Exception to {rule}": "Exceção a {rule}", "Your words": "Suas palavras", "replaced by {id}": "substituída por {id}",
   "History": "Histórico", "No history yet.": "Sem histórico ainda.", "From {from} to {to}": "De {from} para {to}", "Noted in {to}": "Anotado em {to}", "by you": "por você", "by the agent": "pelo agente", "Answered: {q}": "Respondida: {q}", "Resumed": "Retomado",
   // Side of a card
-  "To start Shaping": "Para começar Shaping", "You choose to define it": "Você escolhe definir", "To enter the queue": "Para entrar na fila", "To start Building": "Para começar Building", "To reach Review": "Para chegar em Review", "To be Done": "Para ficar Done", "Closed with": "Fechado com",
+  "To start Shaping": "Para começar Shaping", "You choose to define it": "Você escolhe definir", "To enter the queue": "Para entrar na fila", "The Plan can be written": "O Plan pode ser escrito", "Plan allowed": "Plan liberado", "To start Building": "Para começar Building", "To reach Review": "Para chegar em Review", "To be Done": "Para ficar Done", "Closed with": "Fechado com",
   "Questions answered": "Perguntas respondidas", "{n} open": "{n} em aberto", "Design covers your decisions": "Design cobre as suas decisões", "Not written": "Não escrito", "Files the Design points to": "Arquivos que o Design aponta", "{n} missing": "{n} faltando", "Plan with goal and tasks": "Plan com objetivo e tarefas",
   "Tests planned": "Testes planejados", "None yet": "Nada ainda", "Plan follows the last decision": "Plan segue a última decisão", "Screens to compare with the prototype": "Telas para comparar com o protótipo", "Plan written in the right format": "Plan escrito no formato certo", "Your approval": "Sua aprovação",
   "Tasks finished": "Tarefas concluídas", "Tests with proof": "Testes com prova", "Screens match the prototype": "Telas iguais ao protótipo", "Steps for you to try": "Passos para você testar", "The same since the delivery": "Igual desde a entrega", "What was not verified, accepted": "O que não foi verificado, aceito",
@@ -90,7 +90,7 @@ const PT = {
   "Say it in the chat": "Diga no chat", "This is a copy for reading. Tell the agent:": "Esta é uma cópia só para leitura. Diga ao agente:", "The board is not running any more. Start it again with “kondo board”.": "O quadro não está mais rodando. Abra de novo com “kondo board”.",
   "Write the answer first.": "Escreva a resposta primeiro.", "Answer saved": "Resposta salva", "About “{title}”: {question} {answer}": "Sobre “{title}”: {question} {answer}", "This file does not open here: {path}": "Este arquivo não abre aqui: {path}", "A file of the project": "Um arquivo do projeto", "This file is outside .kondo/. Open it in your editor:": "Este arquivo está fora do .kondo/. Abra no seu editor:",
   "This link leads nowhere": "Este link não leva a lugar nenhum", "The file does not exist or is outside the project:": "O arquivo não existe ou está fora do projeto:", "Selected: copy it with the keyboard.": "Selecionado: copie com o teclado.",
-  "Started: the agent can build it": "Iniciado: o agente pode construir", "Approved: it is in your queue": "Aprovado: está na sua fila", "I approve starting “{title}” ({id})": "Aprovo começar “{title}” ({id})", "I approve “{title}” ({id}) for the queue": "Aprovo “{title}” ({id}) para a fila", "I approve “{title}” ({id}){rest}": "Aprovo “{title}” ({id}){rest}", "I accept as it is: {items}": "Aceito como está: {items}",
+  "Started: the agent can build it": "Iniciado: o agente pode construir", "Noted: the agent can write the Plan": "Anotado: o agente pode escrever o Plan", "I approve starting “{title}” ({id})": "Aprovo começar “{title}” ({id})", "The Design of “{title}” ({id}) is good: write the Plan": "O Design de “{title}” ({id}) está bom: escreva o Plan", "I approve “{title}” ({id}){rest}": "Aprovo “{title}” ({id}){rest}", "I accept as it is: {items}": "Aceito como está: {items}",
   "Approve the delivery?": "Aprovar a entrega?", "“{title}” goes to Done, and Done does not reopen.": "“{title}” vai para Done, e Done não reabre.", "Accepted without proof:": "Aceito sem prova:", "Still open: {items}": "Ainda em aberto: {items}", "Approve": "Aprovar", "Approved: it is Done": "Aprovado: está em Done",
   "Ask for changes": "Pedir ajustes", "The card goes back to Building, and each line becomes a task.": "O cartão volta para Building, e cada linha vira uma tarefa.", "What has to change, one per line": "O que precisa mudar, um por linha", "Send to Building": "Mandar para Building", "Write at least one line.": "Escreva pelo menos uma linha.", "Sent: it is back in Building": "Enviado: voltou para Building", "Changes for “{title}” ({id}): {items}": "Mudanças em “{title}” ({id}): {items}",
   "Resume “{title}” ({id})": "Retome “{title}” ({id})", "Pause the card": "Pausar o cartão", "Why does it stop?": "Por que ele para?", "When does it come back?": "Quando ele volta?", "A date (2027-03-01) or what has to happen first. On the date, the board reminds you.": "Uma data (2027-03-01) ou o que precisa acontecer antes. Na data, o quadro avisa.", "Pause": "Pausar", "Pause “{title}” ({id}): {why}. Back: {until}": "Pause “{title}” ({id}): {why}. Volta: {until}", "Fill in both: why and when.": "Preencha os dois: por que e quando.",
@@ -100,6 +100,7 @@ const PT = {
   // Refusals of the rules, by code
   "The Design changed while you were reading. Read it again and decide.": "O Design mudou enquanto você lia. Leia de novo e decida.", "This is not the delivery you were reading any more. Look at the new one and decide.": "Esta não é mais a entrega que você estava vendo. Veja a nova e decida.",
   "There is an open question.": "Há uma pergunta em aberto.", "The Design is not ready.": "O Design não está pronto.", "The Plan is not ready.": "O Plan não está pronto.", "It has to be delivered again before the approval.": "Precisa ser entregue de novo antes da aprovação.", "A check failed.": "Uma conferência falhou.",
+  "The Design changed after you let the Plan be written. Read it again and decide.": "O Design mudou depois que você liberou o Plan. Leia de novo e decida.",
   "Something has no proof and was not accepted.": "Algo não tem prova e não foi aceito.", "The card is paused: resume it first.": "O cartão está pausado: retome primeiro.", "The card already moved.": "O cartão já mudou de etapa.",
 };
 const REASONS = {
@@ -107,9 +108,15 @@ const REASONS = {
   open_questions: "There is an open question.", no_design: "The Design is not ready.", design_behind: "The Design is not ready.", design_links: "The Design is not ready.",
   no_plan: "The Plan is not ready.", plan_goal: "The Plan is not ready.", plan_tasks: "The Plan is not ready.", plan_tests: "The Plan is not ready.", plan_manual: "The Plan is not ready.", plan_screens: "The Plan is not ready.", plan_behind: "The Plan is not ready.", plan_format: "The Plan is not ready.",
   no_delivery: "It has to be delivered again before the approval.", delivery_changed: "It has to be delivered again before the approval.", failed_checks: "A check failed.", unaccepted: "Something has no proof and was not accepted.", unknown_accept: "This is not the delivery you were reading any more. Look at the new one and decide.",
+  not_released: "The Design changed after you let the Plan be written. Read it again and decide.",
   paused: "The card is paused: resume it first.", same_stage: "The card already moved.",
 };
 
+// Reasons kondo writes in the Log when it moves a card by itself.
+const LOG = {
+  "the Design and the Plan are complete": "o Design e o Plan estão completos", "the Design changed": "o Design mudou", "there is an open question": "há uma pergunta em aberto",
+  "the Design is not complete": "o Design não está completo", "the Plan is not complete": "o Plan não está completo",
+};
 let lang = "en";
 export const language = (l) => {
   lang = l === "pt" ? "pt" : "en";
@@ -121,6 +128,7 @@ export function t(text, vars = {}) {
   return fill((lang === "pt" && PT[text]) || text, vars);
 }
 export const plural = (n, one, many, vars = {}) => t(n === 1 ? one : many, { n, ...vars });
+export const logged = (text) => (lang === "pt" && LOG[text]) || text;
 export const reason = (m) => (REASONS[m.code] ? t(REASONS[m.code]) : m.text || m.message || m.code);
 export function date(day) {
   if (!/^\d{4}-\d{2}-\d{2}/.test(day || "")) return "";

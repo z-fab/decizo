@@ -125,7 +125,7 @@ test("your turn: what each stage asks, in order", (t_) => {
   draw(repo);
   const at = (id) => ui.stepsOf(ui.S.by.get(id));
   assert.deepEqual(at("asking").need.map((s) => s.k), ["stopped", "q-^q111", "q-^q222"]);
-  assert.deepEqual([at("good").need.map((s) => s.k), at("good").kind], [["read"], "queue"]);
+  assert.deepEqual([at("good").need.map((s) => s.k), at("good").kind], [["read"], "release"]);
   assert.equal(at("queued").kind, "start");
   assert.deepEqual([at("given").need.map((s) => s.k), at("given").kind], [["try", "accept"], "review"]);
   assert.deepEqual([at("doing").need, at("doing").kind], [[], ""]);
@@ -256,12 +256,14 @@ test("the clicks do what the command line does, as the user", async (t_) => {
   const old = (await shown("good")).design.hash;
   const file = path.join(paths(repo).cards, "good", "design.md");
   fs.appendFileSync(file, "\nMore.\n");
-  const no = await s.act("queue", { id: "good", design: old });
+  const no = await s.act("release", { id: "good", design: old });
   assert.deepEqual([no.status, no.json.missing[0].code, card("good").status], [409, "other_design", "shaping"]);
   await ok("step", { id: "good", step: "read", done: true });
   assert.deepEqual((await shown("good")).steps, ["read"]);
-  await ok("queue", { id: "good", design: (await shown("good")).design.hash });
-  assert.deepEqual([card("good").status, card("good").log.at(-1).by, card("good").log.at(-1).via], ["ready", "user", "board"]);
+  await ok("release", { id: "good", design: (await shown("good")).design.hash });
+  assert.deepEqual([card("good").status, card("good").log.at(-1).by], ["ready", "agent"]);
+  assert.match(card("good").log.at(-2).raw, /the Plan can be written by=user via=board$/);
+  assert.equal((await s.act("release", { id: "good", design: (await shown("good")).design.hash })).json.missing[0].code, "other_stage");
   await ok("start", { id: "queued", design: (await shown("queued")).design.hash });
 
   // The delivery: the identity on the screen, and each item without proof.

@@ -21,7 +21,7 @@ A new idea stays in idea. Start to define it only when the user wants to.
 
 ## A round of questions
 
-When a card enters shaping, always. In any other stage, whenever a choice of the user is open.
+When the definition of a card starts, always. A card that goes back to shaping by itself needs no new round: solve what `kondo check <id>` says, with the question or the yes it already has. In any other stage, whenever a choice of the user is open.
 
 1. **Find out the facts first.** What is in the code, the record or the documentation is not a question. Say what you found when it explains a question.
 2. **Ask together everything that can be answered now.** Number the questions. A question that depends on another answer waits for the next round.
@@ -32,7 +32,7 @@ When a card enters shaping, always. In any other stage, whenever a choice of the
 
 **Nothing to ask?** A card that enters shaping still gets one short round, recorded like the others: what you understood, what stays out and how the user will know it worked. An "ok" is enough.
 
-**It ends** when no answer would change the Design any more, or when the user tells you to go on with your recommendations. Then record each recommendation as the answer, with those words in `--user-said`. This closes the questions. It does not approve the Design, nor allow you to build.
+**It ends** when no answer would change the Design any more, or when the user tells you to go on with your recommendations. Then record each recommendation as the answer, with those words in `--user-said`. This closes the questions. It does not say that the Design is good, nor that you can write the Plan or build.
 
 **If the user answers only some,** the others stay open. Do not answer for them. Mention them again when you go on.
 
