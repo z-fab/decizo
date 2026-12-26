@@ -1,11 +1,11 @@
 # The format of `.kondo/`
 
-Plain Markdown, versioned in Git. `kondo` writes the card files; you and the user edit the rest.
+Plain Markdown, versioned in Git unless the user chose otherwise. `kondo` writes the card files; you and the user edit the rest.
 
 ```text
 .kondo/
 ├── README.md            what is here, for any agent (written by init)
-├── config               language and limits
+├── config               the preferences of this project
 ├── areas.md             the areas, one per line
 ├── project/
 │   ├── index.md         goal, audience, guidelines, list of sections
@@ -21,6 +21,22 @@ Plain Markdown, versioned in Git. `kondo` writes the card files; you and the use
 ```
 
 An id has lowercase letters, numbers and hyphens. The folder and the card file have the same name.
+
+## The preferences (`config`)
+
+One `key: value` per line. `#` starts a comment. The user can change it at any time.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `lang` | language of the cards | `en` |
+| `git` | whether `.kondo/` goes in Git: `yes` or `no` | `yes` |
+| `wip.building` | cards in building before a notice | 2 |
+| `wip.review` | deliveries in review before a notice | 3 |
+| `stale.days` | days without change before a card counts as stopped | 14 |
+
+`kondo init` asks for `lang` and `git` in a new project and writes the rest with the defaults. A project without `git` is in Git, and nobody is asked.
+
+To change `git` later, use `kondo init --git <yes|no> --user-said "..."` and not the file: the command also makes Git ignore the folder, or stop ignoring it. If Git already follows `.kondo/`, it says what is left to do, which needs the user's ok. What was already pushed stays in the history.
 
 ## The card (`<id>.md`)
 

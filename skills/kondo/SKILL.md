@@ -23,7 +23,7 @@ Run `kondo <command>`. Without that shortcut, use `node <plugin>/scripts/kondo.m
 - The user came with a task: read `kondo status` and the card in silence. Speak only of what touches the task.
 - The user came without one: say in a few lines what waits for them, what is going on and what is next. At most three questions.
 - `kondo status --seen` lists what the user did on the board and marks it as read.
-- No `.kondo/` and the work is about a product: offer `kondo init --lang <pt|en>`.
+- No `.kondo/` and the work is about a product: offer to start it. `kondo init` gives two questions, the language and whether `.kondo/` goes in Git, with what to explain. Find out if the repository is public, ask, and only then create it.
 
 ## What becomes a card
 
@@ -108,4 +108,4 @@ What holds for every card is in `.kondo/project/`. `brief` brings its goal and g
 
 ## Ending a session
 
-Tasks are marked, `next` is true, nothing finished is left in building, and `kondo check` has no error. `.kondo/` goes in the commits of the project. Tell the user what waits for them.
+Tasks are marked, `next` is true, nothing finished is left in building, and `kondo check` has no error. `.kondo/` goes in the commits of the project, unless `.kondo/config` says `git: no`: then never add it by force. Tell the user what waits for them.

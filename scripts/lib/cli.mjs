@@ -13,7 +13,7 @@ const write = { "dry-run": "flag" };
 
 // args: names of the positional arguments ("?" = optional). options: text, list (repeatable) or flag.
 export const COMMANDS = {
-  init: { usage: "[--lang pt|en]", about: "create or refresh .kondo/", args: [], options: { lang: "text", ...write } },
+  init: { usage: '[--lang pt|en] [--git yes|no --user-said "…"]', about: "create or refresh .kondo/; in a new project, without the two choices, it only gives the questions for the user", args: [], options: { lang: "text", git: "text", ...said, ...write } },
   status: { usage: "[--all] [--seen]", about: "what waits for the user, what is going on, what is next; --seen lists the board changes and marks them as read", args: [], options: { all: "flag", seen: "flag", ...write } },
   brief: { usage: "<id>", about: "everything to know before working on a card", args: ["id"], options: {} },
   recall: { usage: '"<subject>" | ^id [--all]', about: "what was decided or noted; --all includes replaced lines", args: ["subject"], options: { all: "flag" } },
@@ -112,7 +112,7 @@ const list = (title, items) => (items.length ? ["", title, ...items.map((x) => `
 const plain = (out, v) => ({ data: out, text: `${v["dry-run"] ? "[dry run, nothing was written] " : ""}${out.message}${list("Notices", out.warnings || []).join("\n")}` });
 
 const RUN = {
-  init: (repo, a, v) => plain(init(repo, { lang: v.lang, dryRun: v["dry-run"] }), v),
+  init: (repo, a, v) => plain(init(repo, { lang: v.lang, git: v.git, userSaid: v["user-said"], dryRun: v["dry-run"] }), v),
   status: (repo, a, v) => {
     const events = v.seen ? unread(repo) : [];
     const data = overview(repo);

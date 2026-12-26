@@ -548,13 +548,15 @@ export const needsUser = (what) => `${what} is the user's decision. Pass their l
 
 // --- Configuration and areas ---------------------------------------------------------------------
 
+// One "key: value" per line; "#" starts a comment. `git` is empty when nobody chose: .kondo/ goes in Git.
 export function readConfig(repo) {
-  const config = { lang: "", building: 2, review: 3, staleDays: 14 };
+  const config = { lang: "", git: "", building: 2, review: 3, staleDays: 14 };
   for (const raw of (readText(paths(repo).config) || "").split(/\r?\n/)) {
     const m = raw.replace(/\s+#.*$/, "").trim().match(/^([a-z][\w.-]*)\s*:\s*(\S+)$/i);
     if (!m) continue;
     const key = m[1].toLowerCase().replace(/_/g, ".");
     if (key === "lang" && /^[a-z]{2}$/i.test(m[2])) config.lang = m[2].toLowerCase();
+    if (key === "git" && /^(yes|no)$/i.test(m[2])) config.git = m[2].toLowerCase();
     if (!/^\d+$/.test(m[2])) continue;
     if (key === "wip.building") config.building = Number(m[2]);
     if (key === "wip.review") config.review = Number(m[2]);

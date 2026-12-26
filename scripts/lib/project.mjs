@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { SLUG, actorOf, anchor, assertReady, docText, fail, fences, needsUser, oneLine, parseDoc, paths, readAreas, readConfig, readText, relative, sectionsOf, today, transaction } from "./store.mjs";
+import { git as gitRun } from "./delivery.mjs";
 import { formatMemory, newId, parseMemory } from "./memory.mjs";
 
 const INDEX = {
@@ -310,7 +311,7 @@ Written by kondo init. It serves any agent, with or without the kondo skill.
 
 - \`project/index.md\` — read it before any work: goal, audience, guidelines and the list of sections, each with when to read it.
 - \`cards/<id>/\` — one card per folder: \`<id>.md\` (stage, questions, decisions, notes and history; written only by the kondo commands), \`design.md\` (the Design, for the user), \`plan.md\` (the Plan, for the agent) and \`refs/\`.
-- \`areas.md\` — the areas of the product, one per line. \`config\` — language and limits.
+- \`areas.md\` — the areas of the product, one per line. \`config\` — language, whether this folder goes in Git, and limits.
 
 Stages: idea, shaping, ready, building, review, done (and archived). Decisions and approvals belong to the user and carry their literal words. Before working on a card, run \`kondo brief <id>\`; to see whether it can move, \`kondo check <id>\`.
 `,
@@ -320,7 +321,7 @@ Escrito pelo kondo init. Serve a qualquer agente, com ou sem o skill do kondo.
 
 - \`project/index.md\` — leia antes de qualquer trabalho: objetivo, público, diretrizes e a lista de seções, cada uma com quando ler.
 - \`cards/<id>/\` — um cartão por pasta: \`<id>.md\` (etapa, perguntas, decisões, notas e histórico; só os comandos do kondo escrevem), \`design.md\` (o Design, para o usuário), \`plan.md\` (o Plan, para o agente) e \`refs/\`.
-- \`areas.md\` — as áreas do produto, uma por linha. \`config\` — idioma e limites.
+- \`areas.md\` — as áreas do produto, uma por linha. \`config\` — idioma, se esta pasta vai para o Git, e limites.
 
 Etapas: idea, shaping, ready, building, review, done (e archived). Decisões e aprovações são do usuário e levam a frase literal dele. Antes de trabalhar num cartão, rode \`kondo brief <id>\`; para saber se ele pode avançar, \`kondo check <id>\`.
 `,
@@ -343,25 +344,81 @@ function withBlock(text, block) {
   return [...lines.slice(0, start), ...block.split("\n").map((l) => l + eol), ...lines.slice(end + 1)].join("\n");
 }
 
-export function init(repo, { lang, dryRun = false } = {}) {
+const LOCAL = {
+  en: " The folder stays out of Git: another copy of the project may not have it.",
+  pt: " A pasta fica fora do Git: outra cópia do projeto pode não ter essa pasta.",
+};
+const ABOUT_GIT = [
+  ".kondo/ keeps the literal words of the user, the decisions and the notes. In Git, whoever reads the repository reads them, and deleting a file after a push does not take it out of the history.",
+  "Out of Git, the record stays only in this folder: it does not reach another machine, other people or a git worktree, and it has no backup (git clean -x deletes it).",
+];
+
+// What the user has to choose before a new project gets its .kondo/. Nothing is written.
+function initQuestions(repo, { lang, git, config }) {
+  const questions = [
+    ...(lang ? [] : [{ option: "--lang <pt|en>", question: "Which language are the cards written in?" }]),
+    ...(git ? [] : [{ option: "--git <yes|no> --user-said \"...\"", question: "Does .kondo/ go in Git?", explain: ABOUT_GIT,
+      recommend: "no in a public repository, yes in a private one. Find out which one it is; if you cannot, ask." }]),
+  ];
+  const limits = { "wip.building": config.building, "wip.review": config.review, "stale.days": config.staleDays };
+  const command = `kondo init --lang ${lang || "<pt|en>"} --git ${git || "<yes|no>"} --user-said "<their words>"`;
+  const mentioned = /^<!-- kondo -->\s*$/m.test(readText(path.join(paths(repo).root, "AGENTS.md")) || "");
+  const message = ["Nothing was created yet. Ask the user:",
+    ...questions.flatMap((q, i) => [`${i + 1}. ${q.question} (${q.option})`, ...(q.explain || []).map((x) => `   - ${x}`), ...(q.recommend ? [`   - Recommend: ${q.recommend}`] : [])]),
+    "", `Then run: ${command}`,
+    `Tell them the limits too; they are in .kondo/config and can be changed there: ${config.building} cards in building, ${config.review} in review, a notice after ${config.staleDays} days without change.`].join("\n");
+  return { created: false, questions, limits, command, message,
+    warnings: mentioned ? ["AGENTS.md already mentions kondo: the record may be out of Git, in another copy of this project. Ask the user before starting a new one."] : [] };
+}
+
+// Changes one key and keeps the rest of the file, comments included.
+function withKey(text, key, value, comment = "") {
+  const line = `${key}: ${value}${comment ? ` # ${comment}` : ""}`;
+  const found = new RegExp(`^${key.replace(".", "[._]")}\\s*:.*$`, "mi");
+  if (found.test(text)) return text.replace(found, () => line);
+  return `${text}${text && !text.endsWith("\n") ? "\n" : ""}${line}\n`;
+}
+
+// `*` ignores the whole folder, this file included, without touching the .gitignore of the project.
+function ignoreRules(text, git) {
+  const lines = text.split("\n").filter((l) => git !== "yes" || l.trim() !== "*");
+  if (lines.at(-1) === "") lines.pop();
+  if (!lines.some((l) => /^\.cache\/?$/.test(l.trim()))) lines.push(".cache/");
+  if (git === "no" && !lines.some((l) => l.trim() === "*")) lines.push("*");
+  return `${lines.join("\n")}\n`;
+}
+
+export function init(repo, { lang, git, userSaid, dryRun = false } = {}) {
   const p = paths(repo);
   if (lang !== undefined && !/^[a-z]{2}$/.test(lang)) fail("--lang takes a two-letter code, such as pt or en.");
+  if (git !== undefined && !["yes", "no"].includes(git)) fail("--git takes yes or no: whether .kondo/ goes in Git.");
+  if (git === undefined && userSaid !== undefined) fail("--user-said goes with --git.");
+  const actor = actorOf({ userSaid });
+  if (git !== undefined && actor.by !== "user") fail(needsUser("Whether .kondo/ goes in Git"));
   const started = fs.existsSync(p.cards);
   const agents = path.join(p.root, "AGENTS.md");
-  const config = readText(p.config) || "";
-  const language = lang || readConfig(repo).lang || "en";
+  const config = readConfig(repo);
+  if (!started && !((lang || config.lang) && (git || config.git))) return initQuestions(repo, { lang: lang || config.lang, git: git || config.git, config });
+  const language = lang || config.lang || "en";
+  const inGit = git || config.git;
   const words = language === "pt" ? "pt" : "en";
   if (fs.lstatSync(agents, { throwIfNoEntry: false })?.isSymbolicLink()) fail("AGENTS.md is a link; kondo does not write through it.");
+  const tracked = git === "no" && Boolean(gitRun(repo, ["ls-files", "-z", "--", ".kondo"]));
   if (!dryRun) fs.mkdirSync(p.cards, { recursive: true });
   return transaction(repo, { dryRun, outside: [agents] }, (tx) => {
-    const ignore = tx.read(path.join(p.base, ".gitignore")) || "";
-    if (!/^\.cache\/?\s*$/m.test(ignore)) tx.write(path.join(p.base, ".gitignore"), `${ignore}${ignore && !ignore.endsWith("\n") ? "\n" : ""}.cache/\n`);
-    if (!new RegExp(`^lang:\\s*${language}\\s*$`, "m").test(config)) tx.write(p.config, /^lang:.*$/m.test(config) ? config.replace(/^lang:.*$/m, `lang: ${language}`) : `${config}${config && !config.endsWith("\n") ? "\n" : ""}lang: ${language}\n`);
+    tx.write(path.join(p.base, ".gitignore"), ignoreRules(tx.read(path.join(p.base, ".gitignore")) || "", inGit));
+    let text = tx.read(p.config) || "";
+    if (config.lang !== language) text = withKey(text, "lang", language);
+    if (git) text = withKey(text, "git", git, `said: ${JSON.stringify(actor.quote)}`);
+    if (!started) for (const [key, value] of [["wip.building", config.building], ["wip.review", config.review], ["stale.days", config.staleDays]]) text = withKey(text, key, value);
+    tx.write(p.config, text);
     if (!fs.existsSync(p.project)) tx.write(indexFile(repo), emptyIndex(language));
     tx.write(path.join(p.base, "README.md"), README[words]);
-    const block = `<!-- kondo -->\n## kondo\n\n${BLOCK[words]}\n<!-- /kondo -->`;
+    const block = `<!-- kondo -->\n## kondo\n\n${BLOCK[words]}${inGit === "no" ? LOCAL[words] : ""}\n<!-- /kondo -->`;
     const now = tx.read(agents);
     tx.write(agents, now === null ? `${block}\n` : withBlock(now, block));
-    return { message: started ? "kondo is up to date in this project." : "kondo is ready in this project. Next: kondo new <id> --title \"...\" --summary \"...\"", lang: language };
+    const state = started ? "kondo is up to date in this project." : "kondo is ready in this project. Next: kondo new <id> --title \"...\" --summary \"...\"";
+    return { created: !started, message: `${state}${inGit === "no" ? " .kondo/ stays out of Git." : ""}`, lang: language, git: inGit || "yes",
+      warnings: tracked ? ["Git already follows .kondo/, so it still goes in the commits. With the user's ok, run: git rm -r --cached .kondo (the files stay on the disk). What was already pushed stays in the history."] : [] };
   });
 }

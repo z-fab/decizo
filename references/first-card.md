@@ -4,7 +4,7 @@ Your agent runs these commands for you. This is the whole way of one card, from 
 
 ```bash
 alias kondo='node <folder of the plugin>/scripts/kondo.mjs'
-git init -q && kondo init --lang en
+git init -q && kondo init --lang en --git yes --user-said "in English, and in Git"
 
 kondo new open-reading --title "Open reading" --summary "Read any chapter without an account"
 kondo move open-reading shaping

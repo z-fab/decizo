@@ -39,7 +39,7 @@ You only talk to your agent, in your language:
 - **You read a Design, not a specification.** It says what will be made, how it works and what stays out. The tasks and tests are in a separate Plan, for the agent.
 - **You approve what you saw.** An approval belongs to one Design or one delivery. If it changes, kondo asks again.
 - **You know what was not proven.** It reaches you marked as such, and you accept it item by item or ask for changes.
-- **It is all in Git.** Plain Markdown in your repository, with no account and no server.
+- **It is all in your repository.** Plain Markdown, with no account and no server. kondo keeps your literal words, so at the start it asks whether the record goes in Git or stays only on your machine.
 
 ## Install
 

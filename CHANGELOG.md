@@ -1,5 +1,19 @@
 # kondo plugin changelog
 
+## 3.3.0
+
+`.kondo/` keeps your literal words. In a new project, you now choose whether they go in Git before anything is created.
+
+**Added**
+
+- **Two questions in `kondo init`:** the language and whether `.kondo/` goes in Git, with what each choice means. Until both have an answer, nothing is written. The agent recommends leaving it out in a public repository.
+- **`--git yes|no`**, with `--user-said`. With `no`, Git ignores the whole folder, and the `.gitignore` of the project is not touched. It can be changed later; if Git already follows the folder, kondo says what is left to do.
+- **Preferences in sight:** a new `.kondo/config` shows the choice and the limits with their defaults. The keys are in `references/format.md`.
+
+**Changed**
+
+- `kondo init --lang <x>` alone no longer creates a new project: it gives the question that is missing. Projects that already have `.kondo/` stay as they are and are not asked.
+
 ## 3.2.1
 
 **Fixed**
