@@ -3,7 +3,7 @@
 import { KondoError, STAGES, actorOf, addLog, appendTo, assertId, assertReady, attribution, cardFiles, clip, docText, fail, isDate, needsUser, newCardDoc, oneLine, parseDoc, paths, readAreas, readCard, readCards, readConfig, readText, relative, setField, today, transaction, writeCard } from "./store.mjs";
 import { addDecision, addNote, addQuestion, answerQuestion, parseMemory, readWitness, refId, recall, tampered } from "./memory.mjs";
 import { PLAN_SECTIONS, readDesign, readPlan } from "./docs.mjs";
-import { atHead, changedPaths, cleanRef, deliveryOf, fingerprint, identity, isSubmodule, refProblem, storedPaths } from "./delivery.mjs";
+import { atHead, changedPaths, chosenPaths, cleanRef, deliveryOf, differentFiles, fingerprint, identity, isSubmodule, recordOf, refProblem, someFiles, storedPaths } from "./delivery.mjs";
 import { readProject } from "./project.mjs";
 import { designOk, evaluate, load, notices, passage } from "./gates.mjs";
 
@@ -171,7 +171,10 @@ export function setCard(repo, { id, follows = [], related = [], unlink = [], pau
       const problem = refProblem(repo, ref);
       if (problem) fail(problem);
       const list = storedPaths(card.doc.data) || [];
-      if (!list.length || fingerprint(repo, list, ref.slice(7)) !== card.doc.data.checkout_hash) fail(`${ref} does not hold the files as they were delivered.`);
+      if (!list.length || fingerprint(repo, list, ref.slice(7)) !== card.doc.data.checkout_hash) {
+        const files = differentFiles(repo, card.doc.data, ref.slice(7));
+        fail(`${ref} does not hold the files as they were delivered${files.length ? `: ${someFiles(files)}` : ""}.`);
+      }
       set("delivery_commit", ref);
     }
     if (!changed.length) fail("Nothing to change.");
@@ -239,7 +242,20 @@ function crowd(repo, card, to) {
   return out;
 }
 
-export function moveCard(repo, { id, to, ref, note: why = "", adjust = [], accept = [], delivery, design, supersededBy, expect, ...rest }) {
+// What a checkout delivery covers. With another card under way the folder may have its changes too, and
+// only the agent knows which files are of this card.
+function checkoutFiles(repo, card, wanted) {
+  const all = changedPaths(repo);
+  const others = readCards(repo).filter((c) => c.id !== card.id && ["building", "review"].includes(c.status));
+  if (!all.length && !wanted.length) return { all, chosen: [], others, missing: [] };
+  if (!wanted.length && others.length) {
+    return { missing: [{ code: "which_files", message: `${others.map((c) => `"${c.id}"`).join(", ")} is under way too, and the folder may have its changes: say which files are of "${card.id}", with one --file "<path>" for each file or folder (--file . is everything). Changed now: ${someFiles(all, 30)}` }] };
+  }
+  const { chosen, unknown } = wanted.length ? chosenPaths(repo, all, wanted) : { chosen: all, unknown: [] };
+  return { all, chosen, others, missing: unknown.length ? [{ code: "unknown_files", message: `no uncommitted change of this project in ${unknown.map((f) => JSON.stringify(f)).join(", ")} (paths start at the project folder; .kondo/ and what is inside a submodule do not count)` }] : [] };
+}
+
+export function moveCard(repo, { id, to, ref, files: wanted = [], note: why = "", adjust = [], accept = [], delivery, design, supersededBy, expect, ...rest }) {
   return act(repo, rest, to === "done" ? "approve" : `move-${to}`, ({ tx, actor, now, read }) => {
     if (!STAGES.includes(to)) fail(`Unknown stage "${to}". Stages: ${STAGES.join(", ")}.`);
     const card = read(id);
@@ -254,6 +270,11 @@ export function moveCard(repo, { id, to, ref, note: why = "", adjust = [], accep
       if (to !== "archived") missing.push({ code: "superseded", message: "--superseded-by goes with archived" });
       else if (supersededBy === id || !cardFiles(repo, supersededBy).exists) missing.push({ code: "superseded", message: `there is no other card "${supersededBy}"` });
     }
+    let checkout = null;
+    if (to === "review" && passage(from, to) && cleanRef(ref) === "checkout") {
+      checkout = checkoutFiles(repo, card, wanted);
+      missing.push(...checkout.missing);
+    } else if (wanted.length) missing.push({ code: "file_ref", message: "--file goes with a delivery that has no commit: move <id> review --ref checkout" });
     if (missing.length) throw new KondoError(`"${id}" cannot go from ${from} to ${to} yet:\n${missing.map((m) => `  - ${m.message}`).join("\n")}`, { code: "missing", missing });
 
     const warnings = [...crowd(repo, card, to), ...notices(view).map((n) => n.message)];
@@ -267,20 +288,30 @@ export function moveCard(repo, { id, to, ref, note: why = "", adjust = [], accep
     if (to === "shaping") setField(card.doc, "design_ok", undefined);
     if (to === "review") {
       const clean = cleanRef(ref);
-      const all = clean === "checkout" ? changedPaths(repo) : null;
-      const files = all && all.filter((f) => !isSubmodule(repo, f));
-      if (files && files.length < all.length) warnings.push(`not covered by this delivery: ${all.filter((f) => !files.includes(f)).join(", ")} (a submodule is delivered by its own commit)`);
+      const files = checkout && checkout.chosen.filter((f) => !isSubmodule(repo, f));
+      if (checkout) {
+        const modules = checkout.chosen.filter((f) => !files.includes(f));
+        if (modules.length) warnings.push(`not covered by this delivery: ${modules.join(", ")} (a submodule is delivered by its own commit)`);
+        const left = checkout.all.filter((f) => !checkout.chosen.includes(f));
+        if (left.length) warnings.push(`changed in the folder and left out of this delivery: ${someFiles(left, 30)}. If one of them is of this card, deliver again with it`);
+        for (const other of checkout.others.filter((c) => c.status === "review" && c.delivery === "checkout")) {
+          const shared = (storedPaths(other.doc.data) || []).filter((f) => files.includes(f));
+          if (shared.length) warnings.push(`also in the delivery of "${other.id}": ${someFiles(shared)}. If it changes, both have to be delivered again`);
+        }
+      }
       if (files && !files.length) fail("The checkout has no change to deliver. Use --ref commit:<sha> for work that is already committed.");
       card.delivery = clean;
       setField(card.doc, "delivery", clean);
-      setField(card.doc, "checkout_hash", files ? fingerprint(repo, files) : undefined);
+      const record = files && recordOf(repo, files);
+      setField(card.doc, "checkout_hash", record?.hash);
       setField(card.doc, "checkout_paths", files || undefined);
+      setField(card.doc, "checkout_marks", record?.marks);
       setField(card.doc, "delivery_commit", undefined);
       setField(card.doc, "next", "");
     }
     if (from === "review" && to === "building") {
       reopen(tx, card, view.plan, points);
-      for (const key of ["checkout_hash", "checkout_paths", "delivery_commit", "delivery_id"]) setField(card.doc, key, undefined);
+      for (const key of ["checkout_hash", "checkout_paths", "checkout_marks", "delivery_commit", "delivery_id"]) setField(card.doc, key, undefined);
       setField(card.doc, "delivery", "");
       extra ||= clip(points.join("; "), 300);
     }

@@ -203,6 +203,161 @@ test("changing the delivered files drops the delivery; .kondo/, other files and 
   assert.throws(() => setCard(repo, { id: "a", commit: "HEAD~1" }), /must be checkout, commit/);
 });
 
+const write = (repo, name, text) => {
+  fs.mkdirSync(path.dirname(path.join(repo, name)), { recursive: true });
+  fs.writeFileSync(path.join(repo, name), text);
+};
+const reasons = (fn) => {
+  try {
+    fn();
+  } catch (e) {
+    return e.message;
+  }
+  return "";
+};
+const pathsOf = (repo, id) => readCard(repo, id).doc.data.checkout_paths;
+function twoCards(t, other = "building") {
+  const repo = tempRepo(t, { git: true });
+  write(repo, "old.txt", "old\n");
+  putCard(repo, "a", { status: "building", ...DONE_WORK });
+  putCard(repo, "b", { status: other, ...DONE_WORK, fields: other === "review" ? { delivery: "PR#1" } : {} });
+  commit(repo);
+  write(repo, "app.txt", "two\n");
+  write(repo, "src/my page.txt", "new\n");
+  fs.rmSync(path.join(repo, "old.txt"));
+  write(repo, "theirs/x.txt", "x\n");
+  return repo;
+}
+const toReview = (repo, id, files, more) => moveCard(repo, { id, to: "review", ref: "checkout", files, ...more });
+
+test("a delivery with its files keeps its approval while the rest of the folder changes, and its commit is recorded", (t) => {
+  const repo = twoCards(t);
+  const { delivery, warnings } = toReview(repo, "a", ["app.txt", "src", "old.txt"]);
+  assert.deepEqual(pathsOf(repo, "a"), ["app.txt", "old.txt", "src/my page.txt"]);
+  assert.match(warnings.join("\n"), /left out of this delivery: theirs\/x\.txt\./);
+  write(repo, "theirs/x.txt", "y\n");
+  write(repo, "theirs/z.txt", "z\n");
+  moveCard(repo, { id: "a", to: "done", delivery, ...OK });
+  gitIn(repo, "add", "app.txt");
+  gitIn(repo, "commit", "-qm", "part");
+  assert.match(reasons(() => setCard(repo, { id: "a", commit: gitIn(repo, "rev-parse", "HEAD") })), /as they were delivered: old\.txt, src\/my page\.txt\./);
+  gitIn(repo, "add", "src", "old.txt");
+  gitIn(repo, "commit", "-qm", "rest");
+  setCard(repo, { id: "a", commit: gitIn(repo, "rev-parse", "HEAD") });
+  assert.match(gitIn(repo, "status", "--short"), /theirs/);
+});
+
+test("changing, removing or making executable a delivered file says which one", (t) => {
+  const repo = twoCards(t);
+  const { delivery } = toReview(repo, "a", ["app.txt", "src", "old.txt"]);
+  const why = () => reasons(() => moveCard(repo, { id: "a", to: "done", delivery, dryRun: true, ...OK }));
+  assert.equal(why(), "");
+  const page = path.join(repo, "src/my page.txt");
+  for (const change of [() => write(repo, "src/my page.txt", "other\n"), () => fs.rmSync(page), () => fs.chmodSync(page, 0o755)]) {
+    change();
+    assert.match(why(), /the delivered files changed \(src\/my page\.txt\) after/);
+    fs.rmSync(page, { force: true });
+    write(repo, "src/my page.txt", "new\n");
+    assert.equal(why(), "");
+  }
+  write(repo, "old.txt", "old\n");
+  assert.match(checkCard(repo, "a").notices[0].message, /changed \(old\.txt\)/);
+});
+
+for (const [other, paused] of [["building", false], ["review", false], ["building", true]]) {
+  test(`with another card in ${other}${paused ? ", paused" : ""}, the files have to be said and nothing changes until then`, (t) => {
+    const repo = twoCards(t, other);
+    if (paused) setCard(repo, { id: "b", pause: "later", until: "the cover", ...OK });
+    const before = bytes(path.join(repo, ".kondo/cards"));
+    assert.deepEqual(codes(() => toReview(repo, "a")), ["which_files"]);
+    assert.match(reasons(() => toReview(repo, "a")), /"b" is under way too.*app\.txt, old\.txt, src\/my page\.txt, theirs\/x\.txt/);
+    assert.deepEqual(bytes(path.join(repo, ".kondo/cards")), before);
+    assert.deepEqual(toReview(repo, "a", ["."]).warnings.filter((w) => /left out/.test(w)), []);
+    assert.equal(pathsOf(repo, "a").length, 4);
+    assert.deepEqual(codes(() => toReview(repo, "a")), ["which_files"], "delivering again asks too");
+  });
+}
+
+test("a path with no change, that does not exist or is outside is refused by name, and --file needs a checkout", (t) => {
+  const repo = twoCards(t);
+  write(repo, "same.txt", "s\n");
+  gitIn(repo, "add", "same.txt");
+  gitIn(repo, "commit", "-qm", "same", "--", "same.txt");
+  for (const bad of ["same.txt", "nope.txt", "../out.txt", "..", "nope/..", ".kondo", "sr", ""]) {
+    assert.deepEqual(codes(() => toReview(repo, "a", ["app.txt", bad])), ["unknown_files"], bad);
+    assert.ok(reasons(() => toReview(repo, "a", ["app.txt", bad])).includes(JSON.stringify(bad)));
+  }
+  assert.deepEqual(codes(() => moveCard(repo, { id: "a", to: "review", ref: "PR#1", files: ["app.txt"] })), ["file_ref"]);
+  toReview(repo, "a", [path.join(repo, "app.txt"), "./src/"]);
+  assert.deepEqual(pathsOf(repo, "a"), ["app.txt", "src/my page.txt"]);
+});
+
+test("a folder that became a link, or a file that became a folder, is a change of the delivered files", (t) => {
+  const repo = twoCards(t);
+  const { delivery } = toReview(repo, "a", ["app.txt", "src"]);
+  const why = () => reasons(() => moveCard(repo, { id: "a", to: "done", delivery, dryRun: true, ...OK }));
+  fs.renameSync(path.join(repo, "src"), path.join(repo, "moved"));
+  fs.symlinkSync("moved", path.join(repo, "src"));
+  assert.match(why(), /changed \(src\/my page\.txt\)/);
+  fs.rmSync(path.join(repo, "src"));
+  write(repo, "src", "a file\n");
+  assert.match(why(), /changed \(src\/my page\.txt\)/);
+  fs.rmSync(path.join(repo, "src"));
+  fs.renameSync(path.join(repo, "moved"), path.join(repo, "src"));
+  assert.equal(why(), "");
+  fs.rmSync(path.join(repo, "app.txt"));
+  write(repo, "app.txt/out.log", "x\n");
+  write(repo, ".git/info/exclude", "*.log\n");
+  const again = toReview(repo, "a", ["app.txt", "src"]);
+  assert.doesNotMatch(again.warnings.join(), /submodule/);
+  assert.deepEqual(pathsOf(repo, "a"), ["app.txt", "src/my page.txt"]);
+});
+
+test("a removed file and a new folder with its name are told apart, and a link to a repository is a file", (t) => {
+  const repo = twoCards(t);
+  write(repo, "old.txt/other.txt", "of the other card\n");
+  assert.match(toReview(repo, "a", ["old.txt"]).warnings.join(), /left out of this delivery:.*old\.txt\/other\.txt/);
+  assert.deepEqual(pathsOf(repo, "a"), ["old.txt"]);
+  toReview(repo, "a", ["old.txt/"]);
+  assert.deepEqual(pathsOf(repo, "a"), ["old.txt", "old.txt/other.txt"]);
+  fs.symlinkSync(tempRepo(t, { git: true }), path.join(repo, "link"));
+  assert.doesNotMatch(toReview(repo, "a", ["link"]).warnings.join(), /submodule/);
+  assert.deepEqual(pathsOf(repo, "a"), ["link"]);
+});
+
+test("a delivery works before the first commit, and a wrong name is refused in a clean folder too", (t) => {
+  const repo = tempRepo(t);
+  gitIn(repo, "init", "-q", "-b", "main");
+  putCard(repo, "a", { status: "building", ...DONE_WORK });
+  assert.match(reasons(() => toReview(repo, "a", ["typo.txt"])), /"typo\.txt"/);
+  write(repo, "app.txt", "one\n");
+  write(repo, " ", "a space\n");
+  toReview(repo, "a", ["app.txt", " "]);
+  assert.deepEqual(pathsOf(repo, "a"), [" ", "app.txt"]);
+});
+
+test("a file in two deliveries is announced, and changing it drops both", (t) => {
+  const repo = twoCards(t);
+  const a = toReview(repo, "a", ["app.txt", "src"]).delivery;
+  const second = toReview(repo, "b", ["app.txt", "theirs"]);
+  assert.match(second.warnings.join("\n"), /also in the delivery of "a": app\.txt\./);
+  write(repo, "app.txt", "three\n");
+  for (const [id, delivery] of [["a", a], ["b", second.delivery]]) {
+    assert.match(reasons(() => moveCard(repo, { id, to: "done", delivery, ...OK })), /changed \(app\.txt\)/);
+  }
+});
+
+test("a delivery made before the marks is still valid and can be approved", (t) => {
+  const repo = twoCards(t);
+  const { delivery } = toReview(repo, "a", ["app.txt"]);
+  const card = file(repo, "a", "a.md");
+  fs.writeFileSync(card, fs.readFileSync(card, "utf8").replace(/^checkout_marks:.*\n/m, ""));
+  write(repo, "app.txt", "three\n");
+  assert.match(reasons(() => moveCard(repo, { id: "a", to: "done", delivery, ...OK })), /the delivered files changed after/);
+  write(repo, "app.txt", "two\n");
+  moveCard(repo, { id: "a", to: "done", delivery, ...OK });
+});
+
 test("adjustments become tasks and every proof waits to be renewed", (t) => {
   const repo = tempRepo(t, { git: true });
   deliver(repo);

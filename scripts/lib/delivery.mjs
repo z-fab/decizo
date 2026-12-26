@@ -63,31 +63,56 @@ export function refProblem(repo, ref) {
 }
 
 // --- Checkout deliveries -------------------------------------------------------------------------
-// The files that differed from HEAD at the delivery, .kondo/ left out. Committing them as they are keeps
-// the fingerprint; changing one of them does not. Other files are other work.
+// The files of the card that differed from HEAD at the delivery, .kondo/ left out. Committing them as they
+// are keeps the fingerprint; changing one of them does not. Other files are other work.
 
 export function changedPaths(repo) {
   if (names(git(repo, ["ls-files", "-u", "-z", ...OUTSIDE], { optional: false })).length) fail("Resolve the merge conflicts before delivering the checkout.");
-  const tracked = names(git(repo, ["diff", "--name-only", "-z", "--relative", "--no-renames", "HEAD", ...OUTSIDE], { optional: false }));
+  // Before the first commit, everything is new.
+  const base = headOf(repo) ? "HEAD" : (git(repo, ["hash-object", "-t", "tree", "--stdin"], { input: "", optional: false })).trim();
+  const tracked = names(git(repo, ["diff", "--name-only", "-z", "--relative", "--no-renames", base, ...OUTSIDE], { optional: false }));
   const fresh = names(git(repo, ["ls-files", "--others", "--exclude-standard", "-z", ...OUTSIDE], { optional: false }));
   return [...new Set([...tracked, ...fresh])].filter((p) => !p.startsWith(".kondo/")).sort();
 }
 
+// The changed files that the given paths cover: a file, or a folder with what is in it ("." is everything).
+// `unknown` has the paths that cover none, so that a wrong name is not left out in silence.
+export function chosenPaths(repo, all, wanted) {
+  const chosen = new Set();
+  const unknown = [];
+  for (const raw of wanted) {
+    const name = path.relative(repo, path.resolve(repo, raw)).split(path.sep).join("/");
+    const up = String(raw).split(path.sep === "/" ? "/" : /[\\/]/).includes("..");
+    // A removed file and a new folder can have the same name: without the final slash, it is the file.
+    const exact = all.includes(name) && !/[\\/]$/.test(raw);
+    const hits = !raw || up ? [] : exact ? [name] : all.filter((f) => !name || f === name || f.startsWith(`${name}/`));
+    if (!hits.length) unknown.push(raw);
+    for (const f of hits) chosen.add(f);
+  }
+  return { chosen: all.filter((f) => chosen.has(f)), unknown };
+}
+
 function entryOf(repo, name, algorithm) {
   const file = path.join(repo, name);
+  // Below a link, or a file, that took the place of a folder, there is nothing of this repository any more.
+  const parts = name.split("/").slice(0, -1);
+  if (parts.some((_, i) => !fs.lstatSync(path.join(repo, ...parts.slice(0, i + 1)), { throwIfNoEntry: false })?.isDirectory())) return ["", ""];
   const stat = fs.lstatSync(file, { throwIfNoEntry: false });
   if (!stat) return ["", ""];
-  if (stat.isDirectory()) return null; // a submodule: its own repository holds the change
+  if (stat.isDirectory()) return isSubmodule(repo, name) ? null : ["", ""]; // the repository of a submodule holds its change
   const content = stat.isSymbolicLink() ? fs.readlinkSync(file, "buffer") : fs.readFileSync(file);
   const mode = stat.isSymbolicLink() ? "120000" : stat.mode & 0o100 ? "100755" : "100644";
   return [mode, crypto.createHash(algorithm).update(`blob ${content.length}\0`).update(content).digest("hex")];
 }
 
 // A submodule is a folder here and its files are not in the fingerprint.
-export const isSubmodule = (repo, name) => Boolean(fs.lstatSync(path.join(repo, name), { throwIfNoEntry: false })?.isDirectory());
+export function isSubmodule(repo, name) {
+  const dir = path.join(repo, name);
+  if (!fs.lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) return false;
+  return fs.existsSync(path.join(dir, ".git")) || !fs.readdirSync(dir).length; // empty: not initialized
+}
 
-// Same digest as kondo 1.1 to 2.4.5, so a delivery already waiting for review keeps its proof.
-export function fingerprint(repo, list, revision = "") {
+function entriesOf(repo, list, revision) {
   const algorithm = (git(repo, ["rev-parse", "--show-object-format"]) || "sha1").trim();
   const tree = new Map();
   if (revision) {
@@ -96,13 +121,39 @@ export function fingerprint(repo, list, revision = "") {
       tree.set(row.slice(row.indexOf("\t") + 1), [mode, id]);
     }
   }
+  return list.map((name) => (revision ? tree.get(name) || ["", ""] : entryOf(repo, name, algorithm)));
+}
+
+// Same digest as kondo 1.1 to 2.4.5, so a delivery already waiting for review keeps its proof.
+function digestOf(list, entries) {
   const digest = crypto.createHash("sha256");
-  for (const name of list) {
-    const entry = revision ? tree.get(name) || ["", ""] : entryOf(repo, name, algorithm);
-    if (entry && entry[0] !== "160000") digest.update(JSON.stringify([name, ...entry]));
-  }
+  entries.forEach((entry, i) => {
+    if (entry && entry[0] !== "160000") digest.update(JSON.stringify([list[i], ...entry]));
+  });
   return digest.digest("hex");
 }
+export const fingerprint = (repo, list, revision = "") => digestOf(list, entriesOf(repo, list, revision));
+
+// One short mark for each file, in the order of the list. The fingerprint decides whether a delivery is
+// still the same; the marks only say which files changed.
+const marksOf = (entries) => entries.map((entry) => sha(JSON.stringify(entry), 8));
+// Both from one reading of the files.
+export function recordOf(repo, list) {
+  const entries = entriesOf(repo, list);
+  return { hash: digestOf(list, entries), marks: marksOf(entries).join(" ") };
+}
+export function differentFiles(repo, data, revision = "") {
+  const list = storedPaths(data) || [];
+  const before = String(data.checkout_marks || "").split(" ").filter(Boolean);
+  if (!list.length || before.length !== list.length) return [];
+  try {
+    const now = marksOf(entriesOf(repo, list, revision));
+    return list.filter((_, i) => now[i] !== before[i]);
+  } catch {
+    return [];
+  }
+}
+export const someFiles = (list, max = 10) => list.slice(0, max).join(", ") + (list.length > max ? ` and ${list.length - max} more` : "");
 
 export const storedPaths = (data) => {
   const raw = data.checkout_paths;
@@ -140,7 +191,11 @@ export function deliveryOf(repo, card, plan, { checkFiles = card.stage === "revi
   const now = identity(card, plan);
   const stored = card.doc.data.delivery_id || "";
   const unknown = checkFiles && card.delivery === "checkout" && !card.doc.data.checkout_hash;
-  const changed = unknown ? "the delivered files cannot be compared (there is no record of them)" : checkFiles && checkoutChanged(repo, card) ? "the delivered files changed" : stored && stored !== now ? "the Plan changed" : "";
+  const filesChanged = () => {
+    const files = differentFiles(repo, card.doc.data);
+    return `the delivered files changed${files.length ? ` (${someFiles(files)})` : ""}`;
+  };
+  const changed = unknown ? "the delivered files cannot be compared (there is no record of them)" : checkFiles && checkoutChanged(repo, card) ? filesChanged() : stored && stored !== now ? "the Plan changed" : "";
   return {
     id: stored || now, ref: card.delivery, commit: card.doc.data.delivery_commit || "", changed,
     pending: plan.checks.filter((c) => c.state !== "passed").map((c) => ({ text: c.text, state: c.state, kind: c.kind })),

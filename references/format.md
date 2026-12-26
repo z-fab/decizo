@@ -76,7 +76,7 @@ seq: 1
 - A replaced line stays, struck, and points to the new one: `- ~~2027-01-04: ... ^d5c6~~ → ^e9f0`.
 - Limits: question 300 characters, answer option 120, decision 500, note 400, reason 300.
 - `area` takes one area or a list, `area: [site, app]`. The first is the main one: it gives the color and the icon.
-- Fields kondo adds: `hold` and `resume_when` (paused), `rank` (place in the queue), `design_ok` (the Design that was approved), `delivery`, `delivery_id`, `checkout_hash` and `checkout_paths` (what was delivered), `approved`.
+- Fields kondo adds: `hold` and `resume_when` (paused), `rank` (place in the queue), `design_ok` (the Design that was approved), `delivery`, `delivery_id`, `checkout_hash`, `checkout_paths` and `checkout_marks` (the files of a delivery without a commit), `approved`.
 
 ## The Design (`design.md`)
 

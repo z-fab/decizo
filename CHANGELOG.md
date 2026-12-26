@@ -1,5 +1,20 @@
 # kondo plugin changelog
 
+## 3.4.0
+
+A delivery without a commit covers only the files of its card. Other work in the same folder no longer undoes it.
+
+**Added**
+
+- **`kondo move <id> review --ref checkout --file <path>`**, one for each file or folder of the card (`--file .` is everything). A path with no change is refused by name.
+- **What was left out:** the delivery lists the other changed files, and says when a file is also in another delivery that waits for the user.
+- **Which files changed:** when a delivery is no longer the same, or a commit does not hold it, kondo names the files.
+
+**Changed**
+
+- With another card in building or review, a delivery without a commit needs `--file`. With a single card nothing changes: it takes everything. Deliveries already made stay valid.
+- The skill records the approval before the commit, and then connects the commit with `set <id> --commit`.
+
 ## 3.3.0
 
 `.kondo/` keeps your literal words. In a new project, you now choose whether they go in Git before anything is created.

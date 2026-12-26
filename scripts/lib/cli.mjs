@@ -36,9 +36,9 @@ export const COMMANDS = {
     options: { decision: "flag", why: "text", replaces: "text", "no-design-change": "text", source: "text", exception: "text", ...said, ...write },
   },
   move: {
-    usage: '<id> <stage> [--ref commit:<sha>|PR#<n>|tag:<t>|<url>|checkout] [--note "…"] [--adjust "…"]… [--delivery <d>] [--accept "…"]… [--superseded-by <id>]',
+    usage: '<id> <stage> [--ref commit:<sha>|PR#<n>|tag:<t>|<url>|checkout] [--file <path>]… [--note "…"] [--adjust "…"]… [--delivery <d>] [--accept "…"]… [--superseded-by <id>]',
     about: "ready, building, done, archived and returns from review take --user-said", args: ["id", "stage"],
-    options: { ref: "text", note: "text", adjust: "list", delivery: "text", accept: "list", "superseded-by": "text", ...said, ...write },
+    options: { ref: "text", file: "list", note: "text", adjust: "list", delivery: "text", accept: "list", "superseded-by": "text", ...said, ...write },
   },
   check: { usage: "[<id>]", about: "all a card needs for its next stage, or what is wrong in the project", args: ["id?"], options: {} },
   board: { usage: "[--open] [--port <n>] [--out <file.html>]", about: "the board in the browser, or a read-only file", args: [], options: { open: "flag", port: "text", out: "text" } },
@@ -160,7 +160,7 @@ const RUN = {
   answer: (repo, [id, text], v) => plain(answer(repo, { id, answer: text, question: v.question, why: v.why, noDesign: v["no-design-change"], source: v.source, userSaid: v["user-said"], dryRun: v["dry-run"] }), v),
   note: (repo, [id, text], v) => plain(note(repo, { id, text, decision: v.decision, why: v.why, replaces: v.replaces, noDesign: v["no-design-change"], source: v.source, exception: v.exception, userSaid: v["user-said"], dryRun: v["dry-run"] }), v),
   move: (repo, [id, to], v) => {
-    const out = moveCard(repo, { id, to, ref: v.ref, note: v.note, adjust: v.adjust, accept: v.accept, delivery: v.delivery, supersededBy: v["superseded-by"], userSaid: v["user-said"], dryRun: v["dry-run"] });
+    const out = moveCard(repo, { id, to, ref: v.ref, files: v.file, note: v.note, adjust: v.adjust, accept: v.accept, delivery: v.delivery, supersededBy: v["superseded-by"], userSaid: v["user-said"], dryRun: v["dry-run"] });
     return plain(out, v);
   },
   check: (repo, [id]) => {
