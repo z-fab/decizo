@@ -205,7 +205,7 @@ function writeAtomic(file, content) {
   }
 }
 
-export function transaction(repo, { dryRun = false, outside = [], wait = 5000 } = {}, work) {
+export function transaction(repo, { dryRun = false, wait = 5000 } = {}, work) {
   const p = paths(repo);
   let release = () => {};
   if (!dryRun) {
@@ -216,7 +216,7 @@ export function transaction(repo, { dryRun = false, outside = [], wait = 5000 } 
     const writes = new Map();
     const appends = new Map();
     const guard = (file) => {
-      if (!inside(p.base, file) && !outside.includes(path.resolve(file))) fail(`Refusing to write outside .decizo/: ${file}`);
+      if (!inside(p.base, file)) fail(`Refusing to write outside .decizo/: ${file}`);
       return path.resolve(file);
     };
     const tx = {

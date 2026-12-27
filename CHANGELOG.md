@@ -1,5 +1,12 @@
 # Decizo plugin changelog
 
+## 4.2.0
+
+`decizo init` writes only inside `.decizo/`. It no longer creates or changes the `AGENTS.md` of the project: the file is yours, and the rules are already in the skill.
+
+- A block that an older version wrote stays as it is. You can delete it.
+- An `AGENTS.md` that is a link no longer stops `init`.
+
 ## 4.1.0
 
 The Plan works together with a tool that hands work to another agent, such as Regenza.

@@ -7,7 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { paths, readCard, transaction } from "../lib/store.mjs";
 import { createCard, moveCard, note } from "../lib/actions.mjs";
-import { changeProject, init, readProject } from "../lib/project.mjs";
+import { changeProject, readProject } from "../lib/project.mjs";
 import { brief, briefText, markSeen, overview, unread } from "../lib/views.mjs";
 import { decisionsOf } from "../lib/memory.mjs";
 import { commit, gitIn, putCard, tempRepo } from "./helpers.mjs";
@@ -15,19 +15,6 @@ import { commit, gitIn, putCard, tempRepo } from "./helpers.mjs";
 const HOOK = fileURLToPath(new URL("../hooks/decizo-hook.mjs", import.meta.url));
 const STORE = new URL("../lib/store.mjs", import.meta.url).href;
 const deadPid = () => Number(execFileSync(process.execPath, ["-p", "process.pid"], { encoding: "utf8" }));
-
-test("init touches only the block between two marker lines", (t) => {
-  const repo = tempRepo(t);
-  const file = path.join(repo, "AGENTS.md");
-  const mine = "The mark `<!-- decizo -->` opens the block.\n<!-- decizo --> is not alone here.\n\nMy own rule.\n\n```\n<!-- decizo -->\nexample\n<!-- /decizo -->\n```\n\n";
-  fs.writeFileSync(file, `${mine}<!-- decizo -->\nold\n<!-- /decizo -->\n\nAfter.\n`);
-  init(repo, { lang: "en" });
-  const text = fs.readFileSync(file, "utf8");
-  assert.ok(text.startsWith(mine) && text.endsWith("<!-- /decizo -->\n\nAfter.\n") && !text.includes("\nold\n"));
-  fs.writeFileSync(file, "Only a mention of <!-- decizo --> and <!-- /decizo -->.\n");
-  init(repo, { lang: "en" });
-  assert.ok(fs.readFileSync(file, "utf8").startsWith("Only a mention of <!-- decizo --> and <!-- /decizo -->.\n\n<!-- decizo -->\n"));
-});
 
 test("taking the lock never writes through a link left in the cache", (t) => {
   const repo = tempRepo(t);

@@ -1,5 +1,5 @@
 {
   "name": "decizo",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Keeps the state of a product inside its Git repository: ideas, decisions in the user's own words, a Design and a Plan for each card, what waits for approval, and a local board."
 }

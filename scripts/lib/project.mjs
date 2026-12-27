@@ -326,28 +326,6 @@ Escrito pelo decizo init. Serve a qualquer agente, com ou sem o skill do decizo.
 Etapas: idea, shaping, ready, building, review, done (e archived). Decisões e aprovações são do usuário e levam a frase literal dele. Antes de trabalhar num cartão, rode \`decizo brief <id>\`; para saber se ele pode avançar, \`decizo check <id>\`.
 `,
 };
-const BLOCK = {
-  en: "This project keeps the state of the product in `.decizo/`. Before working, read `.decizo/README.md` and `.decizo/project/`; for a card, run `decizo brief <id>`.",
-  pt: "Este projeto guarda o estado do produto em `.decizo/`. Antes de trabalhar, leia `.decizo/README.md` e `.decizo/project/`; para um cartão, rode `decizo brief <id>`.",
-};
-
-// Only the block between two lines that are the marks and nothing else is ours; the marks quoted in a
-// sentence or in an example are the reader's text.
-function withBlock(text, block) {
-  const lines = text.split("\n");
-  const fenced = fences(lines);
-  const is = (i, mark) => !fenced[i] && lines[i].trim() === mark;
-  const end = lines.findIndex((_, i) => is(i, "<!-- /decizo -->") && lines.slice(0, i).some((_l, k) => is(k, "<!-- decizo -->")));
-  if (end < 0) return `${text.trimEnd()}\n\n${block}\n`;
-  const start = lines.slice(0, end).findLastIndex((_, k) => is(k, "<!-- decizo -->"));
-  const eol = lines[start].endsWith("\r") ? "\r" : "";
-  return [...lines.slice(0, start), ...block.split("\n").map((l) => l + eol), ...lines.slice(end + 1)].join("\n");
-}
-
-const LOCAL = {
-  en: " The folder stays out of Git: another copy of the project may not have it.",
-  pt: " A pasta fica fora do Git: outra cópia do projeto pode não ter essa pasta.",
-};
 const ABOUT_GIT = [
   ".decizo/ keeps the literal words of the user, the decisions and the notes. In Git, whoever reads the repository reads them, and deleting a file after a push does not take it out of the history.",
   "Out of Git, the record stays only in this folder: it does not reach another machine, other people or a git worktree, and it has no backup (git clean -x deletes it).",
@@ -362,6 +340,7 @@ function initQuestions(repo, { lang, git, config }) {
   ];
   const limits = { "wip.building": config.building, "wip.review": config.review, "stale.days": config.staleDays };
   const command = `decizo init --lang ${lang || "<pt|en>"} --git ${git || "<yes|no>"} --user-said "<their words>"`;
+  // Older versions wrote this block; the file is the user's, so it is only read.
   const mentioned = /^<!-- decizo -->\s*$/m.test(readText(path.join(paths(repo).root, "AGENTS.md")) || "");
   const message = ["Nothing was created yet. Ask the user:",
     ...questions.flatMap((q, i) => [`${i + 1}. ${q.question} (${q.option})`, ...(q.explain || []).map((x) => `   - ${x}`), ...(q.recommend ? [`   - Recommend: ${q.recommend}`] : [])]),
@@ -396,16 +375,14 @@ export function init(repo, { lang, git, userSaid, dryRun = false } = {}) {
   const actor = actorOf({ userSaid });
   if (git !== undefined && actor.by !== "user") fail(needsUser("Whether .decizo/ goes in Git"));
   const started = fs.existsSync(p.cards);
-  const agents = path.join(p.root, "AGENTS.md");
   const config = readConfig(repo);
   if (!started && !((lang || config.lang) && (git || config.git))) return initQuestions(repo, { lang: lang || config.lang, git: git || config.git, config });
   const language = lang || config.lang || "en";
   const inGit = git || config.git;
   const words = language === "pt" ? "pt" : "en";
-  if (fs.lstatSync(agents, { throwIfNoEntry: false })?.isSymbolicLink()) fail("AGENTS.md is a link; decizo does not write through it.");
   const tracked = git === "no" && Boolean(gitRun(repo, ["ls-files", "-z", "--", ".decizo"]));
   if (!dryRun) fs.mkdirSync(p.cards, { recursive: true });
-  return transaction(repo, { dryRun, outside: [agents] }, (tx) => {
+  return transaction(repo, { dryRun }, (tx) => {
     tx.write(path.join(p.base, ".gitignore"), ignoreRules(tx.read(path.join(p.base, ".gitignore")) || "", inGit));
     let text = tx.read(p.config) || "";
     if (config.lang !== language) text = withKey(text, "lang", language);
@@ -414,9 +391,6 @@ export function init(repo, { lang, git, userSaid, dryRun = false } = {}) {
     tx.write(p.config, text);
     if (!fs.existsSync(p.project)) tx.write(indexFile(repo), emptyIndex(language));
     tx.write(path.join(p.base, "README.md"), README[words]);
-    const block = `<!-- decizo -->\n## decizo\n\n${BLOCK[words]}${inGit === "no" ? LOCAL[words] : ""}\n<!-- /decizo -->`;
-    const now = tx.read(agents);
-    tx.write(agents, now === null ? `${block}\n` : withBlock(now, block));
     const state = started ? "decizo is up to date in this project." : "decizo is ready in this project. Next: decizo new <id> --title \"...\" --summary \"...\"";
     return { created: !started, message: `${state}${inGit === "no" ? " .decizo/ stays out of Git." : ""}`, lang: language, git: inGit || "yes",
       warnings: tracked ? ["Git already follows .decizo/, so it still goes in the commits. With the user's ok, run: git rm -r --cached .decizo (the files stay on the disk). What was already pushed stays in the history."] : [] };

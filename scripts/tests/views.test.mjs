@@ -135,12 +135,9 @@ test("the Project changes only with the user's words; the first change writes th
   assert.throws(() => note(repo, { id: "a", text: "x", decision: true, exception: "^zzzz", ...OK }), /no guideline/);
 });
 
-test("init twice changes nothing, refreshes an old block of AGENTS.md and keeps the rest", (t) => {
+test("init twice changes nothing", (t) => {
   const repo = tempRepo(t);
-  fs.writeFileSync(path.join(repo, "AGENTS.md"), "# Mine\n\n<!-- decizo -->\nold\n<!-- /decizo -->\n\n## After\n");
   init(repo, { lang: "pt" });
-  const agents = fs.readFileSync(path.join(repo, "AGENTS.md"), "utf8");
-  assert.match(agents, /^# Mine\n\n<!-- decizo -->\n## decizo[\s\S]*<!-- \/decizo -->\n\n## After\n$/);
   const before = bytes(repo);
   init(repo);
   assert.deepEqual(bytes(repo), before);

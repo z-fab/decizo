@@ -53,6 +53,26 @@ test("a repository whose AGENTS.md mentions decizo gets a warning before a secon
   assert.match(init(repo).warnings[0], /another copy/);
 });
 
+test("AGENTS.md belongs to the user: init never writes it, an old block included", (t) => {
+  const repo = fresh(t);
+  const file = path.join(repo, "AGENTS.md");
+  const mine = "# Mine\r\n\n<!-- decizo -->\nold\n<!-- /decizo -->\n\n## After";
+  fs.writeFileSync(file, mine);
+  for (const options of [{ lang: "en", git: "yes", ...SAID }, {}, { git: "no", ...SAID }, { lang: "pt" }]) {
+    assert.ok(init(repo, options).files.every((f) => f.startsWith(".decizo/")));
+    assert.equal(fs.readFileSync(file, "utf8"), mine);
+  }
+});
+
+test("an AGENTS.md that is a link does not stop init", (t) => {
+  const repo = fresh(t);
+  fs.writeFileSync(path.join(repo, "RULES.md"), "mine\n");
+  fs.symlinkSync("RULES.md", path.join(repo, "AGENTS.md"));
+  assert.equal(init(repo, { lang: "en", git: "yes", ...SAID }).created, true);
+  assert.equal(read(repo, "RULES.md"), "mine\n");
+  assert.ok(fs.lstatSync(path.join(repo, "AGENTS.md")).isSymbolicLink());
+});
+
 test("out of Git: nothing of .decizo/ shows, and the .gitignore of the project stays", (t) => {
   const repo = fresh(t, { git: true });
   fs.writeFileSync(path.join(repo, ".gitignore"), "dist/\n");
@@ -60,10 +80,8 @@ test("out of Git: nothing of .decizo/ shows, and the .gitignore of the project s
   const out = init(repo, { lang: "pt", git: "no", ...SAID });
   assert.equal(out.created, true);
   assert.deepEqual(out.warnings, []);
-  assert.equal(status(repo), "?? AGENTS.md");
+  assert.equal(status(repo), "");
   assert.equal(read(repo, ".gitignore"), "dist/\n");
-  assert.match(read(repo, "AGENTS.md"), /fora do Git/);
-  assert.ok(!read(repo, "AGENTS.md").includes(SAID.userSaid));
   assert.match(read(repo, ".decizo/config"), /^lang: pt\ngit: no # said: "keep it # out"\nwip\.building: 2\nwip\.review: 3\nstale\.days: 14\n$/);
   assert.deepEqual(readConfig(repo), { lang: "pt", git: "no", building: 2, review: 3, staleDays: 14 });
 });
@@ -73,7 +91,7 @@ test("in Git: only the cache is ignored", (t) => {
   init(repo, { lang: "en", git: "yes", userSaid: "yes" });
   assert.equal(read(repo, ".decizo/.gitignore"), ".cache/\n");
   assert.match(status(repo), /\?\? \.decizo\/config/);
-  assert.ok(!read(repo, "AGENTS.md").includes("out of Git"));
+  assert.ok(!fs.existsSync(path.join(repo, "AGENTS.md")));
 });
 
 test("changing the choice both ways keeps cards, limits and the user's lines", (t) => {
@@ -84,7 +102,7 @@ test("changing the choice both ways keeps cards, limits and the user's lines", (
   fs.writeFileSync(path.join(repo, ".decizo/config"), read(repo, ".decizo/config").replace("wip.building: 2", "wip.building: 5 # busy"));
   const before = bytes(path.join(repo, ".decizo"));
   init(repo, { git: "no", ...SAID });
-  assert.equal(status(repo), "?? AGENTS.md");
+  assert.equal(status(repo), "");
   assert.equal(readConfig(repo).building, 5);
   init(repo, { git: "yes", userSaid: "yes" });
   assert.deepEqual(bytes(path.join(repo, ".decizo")), before);
