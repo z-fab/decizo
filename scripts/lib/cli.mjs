@@ -1,7 +1,7 @@
 // The 13 commands. This table gives the parser, the help and the list in the skill.
 import fs from "node:fs";
 import path from "node:path";
-import { KondoError, assertReady, fail, findRoot } from "./store.mjs";
+import { DecizoError, assertReady, fail, findRoot } from "./store.mjs";
 import { recall } from "./memory.mjs";
 import { answer, ask, createCard, moveCard, note, setCard, settleCard } from "./actions.mjs";
 import { checkAll, checkCard } from "./check.mjs";
@@ -13,7 +13,7 @@ const write = { "dry-run": "flag" };
 
 // args: names of the positional arguments ("?" = optional). options: text, list (repeatable) or flag.
 export const COMMANDS = {
-  init: { usage: '[--lang pt|en] [--git yes|no --user-said "…"]', about: "create or refresh .kondo/; in a new project, without the two choices, it only gives the questions for the user", args: [], options: { lang: "text", git: "text", ...said, ...write } },
+  init: { usage: '[--lang pt|en] [--git yes|no --user-said "…"]', about: "create or refresh .decizo/; in a new project, without the two choices, it only gives the questions for the user", args: [], options: { lang: "text", git: "text", ...said, ...write } },
   status: { usage: "[--all] [--seen]", about: "what waits for the user, what is going on, what is next; --seen lists the board changes and marks them as read", args: [], options: { all: "flag", seen: "flag", ...write } },
   brief: { usage: "<id>", about: "everything to know before working on a card", args: ["id"], options: {} },
   recall: { usage: '"<subject>" | ^id [--all]', about: "what was decided or noted; --all includes replaced lines", args: ["subject"], options: { all: "flag" } },
@@ -44,29 +44,29 @@ export const COMMANDS = {
   board: { usage: "[--open] [--port <n>] [--out <file.html>]", about: "the board in the browser, or a read-only file", args: [], options: { open: "flag", port: "text", out: "text" } },
 };
 
-const edit = (file) => `edit .kondo/cards/<id>/${file} and run: kondo check <id>`;
+const edit = (file) => `edit .decizo/cards/<id>/${file} and run: decizo check <id>`;
 // Commands of the older versions: what to do instead.
 export const OLD = {
   shape: edit("design.md"), plan: edit("plan.md"), step: `mark the task in the Plan: ${edit("plan.md")}`, test: `write the proof in the Plan (— evidence: <command> → <result>): ${edit("plan.md")}`,
-  capture: 'kondo note <id> "…" (a decision: --decision --user-said "…")', inbox: 'kondo note <id> "…", or kondo new <id> for a subject with no card',
-  show: "kondo brief <id>", resume: "kondo status, then kondo brief <id>", changes: "kondo status --seen", pending: "kondo status",
-  link: "kondo set <id> --follows <other> or --related <other>", merge: 'kondo move <id> archived --superseded-by <other> --user-said "…"',
-  approve: 'kondo move <id> done --delivery <d> --user-said "…"', rule: 'kondo project --guideline "…" --user-said "…"', term: "edit the glossary section in .kondo/project/",
-  persona: "edit .kondo/project/personas.md", arch: "kondo project architecture; to change it, edit .kondo/project/architecture.md", readme: "kondo init", area: "edit .kondo/areas.md",
-  serve: "kondo board", ui: "kondo board --out <file.html>", focus: "nothing: it is not needed any more", dod: "kondo check <id>, with the proofs in the Plan",
-  journey: "it left kondo; write what you checked in the Plan", finding: "kondo ask or kondo new", library: "it left kondo; its files stay in .kondo/",
+  capture: 'decizo note <id> "…" (a decision: --decision --user-said "…")', inbox: 'decizo note <id> "…", or decizo new <id> for a subject with no card',
+  show: "decizo brief <id>", resume: "decizo status, then decizo brief <id>", changes: "decizo status --seen", pending: "decizo status",
+  link: "decizo set <id> --follows <other> or --related <other>", merge: 'decizo move <id> archived --superseded-by <other> --user-said "…"',
+  approve: 'decizo move <id> done --delivery <d> --user-said "…"', rule: 'decizo project --guideline "…" --user-said "…"', term: "edit the glossary section in .decizo/project/",
+  persona: "edit .decizo/project/personas.md", arch: "decizo project architecture; to change it, edit .decizo/project/architecture.md", readme: "decizo init", area: "edit .decizo/areas.md",
+  serve: "decizo board", ui: "decizo board --out <file.html>", focus: "nothing: it is not needed any more", dod: "decizo check <id>, with the proofs in the Plan",
+  journey: "it left decizo; write what you checked in the Plan", finding: "decizo ask or decizo new", library: "it left decizo; its files stay in .decizo/",
 };
 
 export function help() {
   const width = Math.max(...Object.keys(COMMANDS).map((c) => c.length));
-  return ["kondo <command> [--repo <folder>] [--json]", "", ...Object.entries(COMMANDS).map(([name, c]) => `${name.padEnd(width)} ${c.usage}\n${" ".repeat(width + 1)}${c.about}`), "",
+  return ["decizo <command> [--repo <folder>] [--json]", "", ...Object.entries(COMMANDS).map(([name, c]) => `${name.padEnd(width)} ${c.usage}\n${" ".repeat(width + 1)}${c.about}`), "",
     'Every command that writes takes --dry-run. --user-said "…" carries the literal words of the user.', "Stages: idea, shaping, ready, building, review, done, archived."].join("\n");
 }
-const usage = (name) => `Usage: kondo ${name} ${COMMANDS[name].usage}\n${COMMANDS[name].about}`;
+const usage = (name) => `Usage: decizo ${name} ${COMMANDS[name].usage}\n${COMMANDS[name].about}`;
 
 export function parse(argv) {
   const [name, ...rest] = argv;
-  if (Object.hasOwn(OLD, name)) fail(`"kondo ${name}" does not exist any more. Now: ${OLD[name]}`, { code: "old_command" });
+  if (Object.hasOwn(OLD, name)) fail(`"decizo ${name}" does not exist any more. Now: ${OLD[name]}`, { code: "old_command" });
   if (!Object.hasOwn(COMMANDS, name)) fail(`Unknown command "${name}". Commands: ${Object.keys(COMMANDS).join(", ")}.`, { code: "usage" });
   const command = COMMANDS[name];
   const options = { ...command.options, repo: "text", json: "flag", help: "flag" };
@@ -144,12 +144,12 @@ const RUN = {
     if (loose.length) fail(`--${loose[0]} goes with a change: --goal, --audience, --guideline, --retire or --new-section.`);
     if (section) {
       const data = readSection(repo, section, heading || "", { full: v.full });
-      return { data, text: `${data.text}${data.headings.length ? `\n\nHeadings of ${data.slug} (kondo project ${data.slug} "<heading>", or --full):\n${data.headings.map((h) => `  - ${h}`).join("\n")}` : ""}` };
+      return { data, text: `${data.text}${data.headings.length ? `\n\nHeadings of ${data.slug} (decizo project ${data.slug} "<heading>", or --full):\n${data.headings.map((h) => `  - ${h}`).join("\n")}` : ""}` };
     }
     const p = readProject(repo);
     return { data: p, text: [`Goal: ${p.goal || "(not written)"}`, `Audience: ${p.audience || "(not written)"}`, ...list("Guidelines", p.guidelines.map((g) => `${g.id ? `^${g.id} ` : ""}${g.text}${g.section ? ` [${g.section}]` : g.scope.includes("all") ? "" : ` [${g.scope.join(", ")}]`}`)),
-      ...list("Areas (kondo project <area>)", p.areas.filter((a) => a.defined).map((a) => `${a.slug} — ${a.name}`)),
-      ...list("Sections (kondo project <section>)", p.sections.filter((s) => !s.area).map((s) => `${s.slug} — read when: ${s.when}${s.exists ? "" : " (the file does not exist)"}`)), ...list("Files not in the index", p.unlisted)].join("\n") };
+      ...list("Areas (decizo project <area>)", p.areas.filter((a) => a.defined).map((a) => `${a.slug} — ${a.name}`)),
+      ...list("Sections (decizo project <section>)", p.sections.filter((s) => !s.area).map((s) => `${s.slug} — read when: ${s.when}${s.exists ? "" : " (the file does not exist)"}`)), ...list("Files not in the index", p.unlisted)].join("\n") };
   },
   new: (repo, [id], v) => {
     const out = createCard(repo, { id, title: v.title, summary: v.summary, area: v.area, milestone: v.milestone, follows: v.follows, related: v.related, userSaid: v["user-said"], dryRun: v["dry-run"] });
@@ -214,8 +214,8 @@ export async function main(argv, { out = (s) => process.stdout.write(s), err = (
     out(json ? `${JSON.stringify({ ok: !result.code, ...result.data }, null, 2)}\n` : `${result.text}\n`);
     return result.code || 0;
   } catch (error) {
-    if (!(error instanceof KondoError)) {
-      err(json ? `${JSON.stringify({ ok: false, error: String(error?.message || error) })}\n` : `kondo: ${error?.stack || error}\n`);
+    if (!(error instanceof DecizoError)) {
+      err(json ? `${JSON.stringify({ ok: false, error: String(error?.message || error) })}\n` : `decizo: ${error?.stack || error}\n`);
       return 2;
     }
     const { message, code, missing } = error;

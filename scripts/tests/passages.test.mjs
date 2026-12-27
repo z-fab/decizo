@@ -26,7 +26,7 @@ const codes = (fn) => {
   return [];
 };
 const status = (repo, id) => readCard(repo, id).status;
-const file = (repo, id, name) => path.join(repo, ".kondo/cards", id, name);
+const file = (repo, id, name) => path.join(repo, ".decizo/cards", id, name);
 function deliver(repo, id = "a", more = {}) {
   putCard(repo, id, { status: "building", ...DONE_WORK, ...more });
   return moveCard(repo, { id, to: "review", ref: `commit:${commit(repo)}` });
@@ -69,9 +69,9 @@ test("every passage of the table has an accepted and a refused case", (t) => {
       return () => moveCard(repo, args);
     };
     const refused = run("bad", badCard, badInput);
-    const before = bytes(path.join(repo, ".kondo/cards"));
+    const before = bytes(path.join(repo, ".decizo/cards"));
     assert.deepEqual(codes(refused), why, `${key} refused`);
-    assert.deepEqual(bytes(path.join(repo, ".kondo/cards")), before, `${key} wrote nothing`);
+    assert.deepEqual(bytes(path.join(repo, ".decizo/cards")), before, `${key} wrote nothing`);
     run("good", goodCard, goodInput)();
     assert.equal(status(repo, "good"), to, `${key} accepted`);
   }
@@ -83,10 +83,10 @@ test("a passage outside the table is refused and writes nothing, done included",
   for (const from of STAGES) {
     putCard(repo, from, { status: from, ...DONE_WORK, fields: { delivery: "PR#1" } });
     for (const to of STAGES.filter((s) => !exists(from, s))) {
-      const before = bytes(path.join(repo, ".kondo/cards"));
+      const before = bytes(path.join(repo, ".decizo/cards"));
       const found = codes(() => moveCard(repo, { id: from, to, ...OK, note: "x", ref: "PR#1", adjust: ["y"] }));
       assert.deepEqual(found, [from === to ? "same_stage" : "no_passage"], `${from} > ${to}`);
-      assert.deepEqual(bytes(path.join(repo, ".kondo/cards")), before);
+      assert.deepEqual(bytes(path.join(repo, ".decizo/cards")), before);
     }
   }
 });
@@ -233,7 +233,7 @@ test("an order refused in ready is refused in shaping too, until the user says y
   assert.equal(status(repo, "a"), "building");
 });
 
-test("a decision takes the yes away even when an older kondo marks it as covered", (t) => {
+test("a decision takes the yes away even when an older decizo marks it as covered", (t) => {
   const repo = tempRepo(t);
   putCard(repo, "a", { ...READY, design: `---\ndesign_seq: 1\n---\n${DESIGN}` });
   release(repo);
@@ -242,7 +242,7 @@ test("a decision takes the yes away even when an older kondo marks it as covered
   assert.deepEqual([settled(repo)[0], checkCard(repo, "a").missing.map((m) => m.code)], ["shaping", ["not_released"]]);
 });
 
-test("a card of an older kondo stays in ready and keeps its yes; one the agent takes back does not return", (t) => {
+test("a card of an older decizo stays in ready and keeps its yes; one the agent takes back does not return", (t) => {
   const repo = tempRepo(t);
   putCard(repo, "a", { ...READY, status: "ready" });
   assert.deepEqual(settled(repo), ["ready", ""]);
@@ -288,11 +288,11 @@ test("in the other stages check changes nothing, and neither does a dry run or a
   const repo = tempRepo(t);
   for (const stage of ["idea", "building", "review", "done", "archived"]) putCard(repo, stage, { ...READY, status: stage, fields: { design_ok: "1:0000" } });
   putCard(repo, "a", { ...READY, status: "ready", plan: undefined });
-  const before = bytes(path.join(repo, ".kondo/cards"));
+  const before = bytes(path.join(repo, ".decizo/cards"));
   for (const stage of ["idea", "building", "review", "done", "archived"]) assert.deepEqual(settled(repo, stage), [stage, ""]);
   assert.match(settled(repo, "a", { dryRun: true })[1], /back to shaping/);
   checkAll(repo);
-  assert.deepEqual(bytes(path.join(repo, ".kondo/cards")), before);
+  assert.deepEqual(bytes(path.join(repo, ".decizo/cards")), before);
 });
 
 test("the limit of work and the order of the queue only warn", (t) => {
@@ -338,7 +338,7 @@ test("a missing proof is accepted one by one; a failed check never passes; a han
   assert.deepEqual(codes(() => moveCard(repo, { id: "b", to: "review", ref: "PR#1" })), ["failed_checks"]);
 });
 
-test("changing the delivered files drops the delivery; .kondo/, other files and the commit itself do not", (t) => {
+test("changing the delivered files drops the delivery; .decizo/, other files and the commit itself do not", (t) => {
   const repo = tempRepo(t, { git: true });
   putCard(repo, "a", { status: "building", ...DONE_WORK });
   commit(repo);
@@ -426,10 +426,10 @@ for (const [other, paused] of [["building", false], ["review", false], ["buildin
   test(`with another card in ${other}${paused ? ", paused" : ""}, the files have to be said and nothing changes until then`, (t) => {
     const repo = twoCards(t, other);
     if (paused) setCard(repo, { id: "b", pause: "later", until: "the cover", ...OK });
-    const before = bytes(path.join(repo, ".kondo/cards"));
+    const before = bytes(path.join(repo, ".decizo/cards"));
     assert.deepEqual(codes(() => toReview(repo, "a")), ["which_files"]);
     assert.match(reasons(() => toReview(repo, "a")), /"b" is under way too.*app\.txt, old\.txt, src\/my page\.txt, theirs\/x\.txt/);
-    assert.deepEqual(bytes(path.join(repo, ".kondo/cards")), before);
+    assert.deepEqual(bytes(path.join(repo, ".decizo/cards")), before);
     assert.deepEqual(toReview(repo, "a", ["."]).warnings.filter((w) => /left out/.test(w)), []);
     assert.equal(pathsOf(repo, "a").length, 4);
     assert.deepEqual(codes(() => toReview(repo, "a")), ["which_files"], "delivering again asks too");
@@ -441,7 +441,7 @@ test("a path with no change, that does not exist or is outside is refused by nam
   write(repo, "same.txt", "s\n");
   gitIn(repo, "add", "same.txt");
   gitIn(repo, "commit", "-qm", "same", "--", "same.txt");
-  for (const bad of ["same.txt", "nope.txt", "../out.txt", "..", "nope/..", ".kondo", "sr", ""]) {
+  for (const bad of ["same.txt", "nope.txt", "../out.txt", "..", "nope/..", ".decizo", "sr", ""]) {
     assert.deepEqual(codes(() => toReview(repo, "a", ["app.txt", bad])), ["unknown_files"], bad);
     assert.ok(reasons(() => toReview(repo, "a", ["app.txt", bad])).includes(JSON.stringify(bad)));
   }
@@ -563,27 +563,27 @@ test("links: no unknown card, no circle; replacing a card links the new one", (t
   assert.deepEqual(readCard(repo, "c").follows, ["a"]);
 });
 
-test("a dry run of each action leaves .kondo/ as it was, byte for byte", (t) => {
+test("a dry run of each action leaves .decizo/ as it was, byte for byte", (t) => {
   const repo = tempRepo(t, { git: true });
   putCard(repo, "a", { ...READY, body: `## Open Questions\n- [ ] Q?\n\n${DECISION}` });
   putCard(repo, "b", READY);
-  const before = bytes(path.join(repo, ".kondo"));
+  const before = bytes(path.join(repo, ".decizo"));
   const dry = { dryRun: true, ...OK };
   for (const out of [
     createCard(repo, { id: "n", title: "N", ...dry }), setCard(repo, { id: "a", next: "x", ...dry }), ask(repo, { id: "a", question: "R?", ...dry }),
     answer(repo, { id: "a", answer: "x", ...dry }), note(repo, { id: "a", text: "x", ...dry }), moveCard(repo, { id: "b", to: "building", ...dry }),
   ]) assert.equal(out.dryRun, true);
-  assert.deepEqual(bytes(path.join(repo, ".kondo")), before);
+  assert.deepEqual(bytes(path.join(repo, ".decizo")), before);
 });
 
 test("the marks of Your turn stay out of the card and start again with a new delivery", (t) => {
   const repo = tempRepo(t, { git: true });
   deliver(repo);
-  const before = bytes(path.join(repo, ".kondo/cards"));
+  const before = bytes(path.join(repo, ".decizo/cards"));
   assert.deepEqual(markStep(repo, { id: "a", step: "Open it" }).done, ["Open it"]);
   assert.deepEqual(markStep(repo, { id: "a", step: "Second" }).done, ["Open it", "Second"]);
   assert.deepEqual(markStep(repo, { id: "a", step: "Open it", done: false }).done, ["Second"]);
-  assert.deepEqual(bytes(path.join(repo, ".kondo/cards")), before);
+  assert.deepEqual(bytes(path.join(repo, ".decizo/cards")), before);
   assert.equal(status(repo, "a"), "review");
   moveCard(repo, { id: "a", to: "review", ref: "PR#9" });
   assert.deepEqual(markStep(repo, { id: "a", step: "Open it" }).done, ["Open it"]);
@@ -602,7 +602,7 @@ test("a forged line is reported whatever its spelling, and cannot be the source 
     assert.deepEqual(checkAll(repo).errors.map((e) => e.code), ["written_by_hand"], forged);
   }
   fs.writeFileSync(file(repo, "a", "a.md"), `${text}\n## Notes\n- 2026-01-02: Yes. (user, chat "x") ^zzzz\n`);
-  assert.throws(() => note(repo, { id: "a", text: "Yes", decision: true, source: "^zzzz" }), /not written by kondo/);
+  assert.throws(() => note(repo, { id: "a", text: "Yes", decision: true, source: "^zzzz" }), /not written by decizo/);
 });
 
 test("check reports broken files: stage, id, links, repeated ids, forged lines", (t) => {
@@ -616,7 +616,7 @@ test("check reports broken files: stage, id, links, repeated ids, forged lines",
   assert.deepEqual(checkAll(repo).errors.map((e) => `${e.id}:${e.code}`).sort(), ["a:id", "a:link", "a:stage", "c:same_id", "ok:written_by_hand"]);
 });
 
-test("a finished card of an older kondo, with no Log of it, does not reopen through archived", (t) => {
+test("a finished card of an older decizo, with no Log of it, does not reopen through archived", (t) => {
   const repo = tempRepo(t);
   putCard(repo, "a", { status: "done" });
   moveCard(repo, { id: "a", to: "archived", note: "old", ...OK });

@@ -12,12 +12,12 @@ const user = (text) => actorOf({ userSaid: text });
 
 test("an older project reads the same as in 2.4.5, and reading changes no byte", (t) => {
   const repo = tempRepo(t, { legacy: true });
-  const before = bytes(path.join(repo, ".kondo"));
+  const before = bytes(path.join(repo, ".decizo"));
   const expected = JSON.parse(fs.readFileSync(path.join(FIXTURES, "legacy", "expected.json"), "utf8"));
   assert.equal(Object.keys(expected).length, 6);
   assert.deepEqual(differences(expected, snapshot(repo)), []);
   recall(repo, "tema");
-  assert.deepEqual(bytes(path.join(repo, ".kondo")), before);
+  assert.deepEqual(bytes(path.join(repo, ".decizo")), before);
 });
 
 test("writing to an older card keeps every line that was not the target", (t) => {
@@ -54,7 +54,7 @@ test("unknown sections, odd spacing, code fences and CRLF survive a write", () =
   assert.ok(!/[^\r]\n/.test(out));
 });
 
-test("a dry run writes nothing, a failure writes nothing, and nothing leaves .kondo/", (t) => {
+test("a dry run writes nothing, a failure writes nothing, and nothing leaves .decizo/", (t) => {
   const repo = tempRepo(t);
   putCard(repo, "a");
   const before = bytes(repo);
@@ -65,17 +65,17 @@ test("a dry run writes nothing, a failure writes nothing, and nothing leaves .ko
     return { ok: true };
   };
   const dry = transaction(repo, { dryRun: true }, change);
-  assert.deepEqual(dry, { ok: true, dryRun: true, files: [".kondo/cards/a/a.md"] });
+  assert.deepEqual(dry, { ok: true, dryRun: true, files: [".decizo/cards/a/a.md"] });
   assert.deepEqual(bytes(repo), before);
   assert.throws(() => transaction(repo, {}, (tx) => { change(tx); throw new Error("stop"); }), /stop/);
   assert.deepEqual(bytes(repo), before);
-  assert.throws(() => transaction(repo, {}, (tx) => tx.write(path.join(repo, "app.js"), "x")), /outside \.kondo/);
-  fs.symlinkSync(repo, path.join(repo, ".kondo", "out"));
-  assert.throws(() => transaction(repo, {}, (tx) => tx.write(path.join(repo, ".kondo", "out", "app.js"), "x")), /outside \.kondo/);
+  assert.throws(() => transaction(repo, {}, (tx) => tx.write(path.join(repo, "app.js"), "x")), /outside \.decizo/);
+  fs.symlinkSync(repo, path.join(repo, ".decizo", "out"));
+  assert.throws(() => transaction(repo, {}, (tx) => tx.write(path.join(repo, ".decizo", "out", "app.js"), "x")), /outside \.decizo/);
   assert.ok(!fs.existsSync(paths(repo).lock));
-  const target = path.join(repo, "..", `kondo-outside-${process.pid}`);
-  fs.symlinkSync(target, path.join(repo, ".kondo", "dangling"));
-  assert.throws(() => transaction(repo, {}, (tx) => tx.append(path.join(repo, ".kondo", "dangling"), "x")), /broken link/);
+  const target = path.join(repo, "..", `decizo-outside-${process.pid}`);
+  fs.symlinkSync(target, path.join(repo, ".decizo", "dangling"));
+  assert.throws(() => transaction(repo, {}, (tx) => tx.append(path.join(repo, ".decizo", "dangling"), "x")), /broken link/);
   assert.ok(!fs.existsSync(target));
 });
 
@@ -144,7 +144,7 @@ test("the Design covers a decision by citing it; an older stamp still counts", (
   assert.deepEqual(readDesign(repo, readCard(repo, "a")).uncovered, []);
 });
 
-test("Plan: tasks, proofs, failures, manual checks and what an older kondo wrote", (t) => {
+test("Plan: tasks, proofs, failures, manual checks and what an older decizo wrote", (t) => {
   const repo = tempRepo(t);
   putCard(repo, "a", { plan: `---
 plan_seq: 4
@@ -196,7 +196,7 @@ test("comments inside a frontmatter list are kept and lose no item", () => {
 test("a cache folder that is a link to another place stops the write before the lock", (t) => {
   const repo = tempRepo(t);
   const other = tempRepo(t);
-  fs.symlinkSync(other, path.join(repo, ".kondo", ".cache"));
-  assert.throws(() => transaction(repo, {}, () => ({})), /outside .kondo/);
-  assert.deepEqual(fs.readdirSync(other), [".kondo"]);
+  fs.symlinkSync(other, path.join(repo, ".decizo", ".cache"));
+  assert.throws(() => transaction(repo, {}, () => ({})), /outside .decizo/);
+  assert.deepEqual(fs.readdirSync(other), [".decizo"]);
 });

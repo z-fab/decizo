@@ -4,7 +4,7 @@ Two moments when you need the user: a new idea arrives and you decide where it g
 
 ## Where a new idea goes
 
-Look before creating: `kondo recall "<subject>"` and `kondo status --all`, finished cards included. Compare the meaning, not the words. `new` warns about cards with similar words: that is a clue, not an answer.
+Look before creating: `decizo recall "<subject>"` and `decizo status --all`, finished cards included. Compare the meaning, not the words. `new` warns about cards with similar words: that is a clue, not an answer.
 
 | What came | What you do |
 |---|---|
@@ -21,7 +21,7 @@ A new idea stays in idea. Start to define it only when the user wants to.
 
 ## A round of questions
 
-When the definition of a card starts, always. A card that goes back to shaping by itself needs no new round: solve what `kondo check <id>` says, with the question or the yes it already has. In any other stage, whenever a choice of the user is open.
+When the definition of a card starts, always. A card that goes back to shaping by itself needs no new round: solve what `decizo check <id>` says, with the question or the yes it already has. In any other stage, whenever a choice of the user is open.
 
 1. **Find out the facts first.** What is in the code, the record or the documentation is not a question. Say what you found when it explains a question.
 2. **Ask together everything that can be answered now.** Number the questions. A question that depends on another answer waits for the next round.

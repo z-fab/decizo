@@ -100,8 +100,8 @@ export function overview(repo, { files = true, now = new Date(), cards = readCar
   });
   const alerts = [
     ...review.filter((r) => r.changed).map((r) => ({ id: r.id, kind: "changed", text: `${r.changed} after the delivery: it has to be delivered again before you approve it` })),
-    ...finished.map((c) => ({ id: c.id, kind: "finished", text: "every task is finished and the card is still in building: write the proofs and deliver it now (kondo move " + c.id + " review)" })),
-    ...astray.map(({ c, right }) => ({ id: c.id, kind: "stage", text: `it should be in ${right.to} (${right.short}): kondo check ${c.id}` })),
+    ...finished.map((c) => ({ id: c.id, kind: "finished", text: "every task is finished and the card is still in building: write the proofs and deliver it now (decizo move " + c.id + " review)" })),
+    ...astray.map(({ c, right }) => ({ id: c.id, kind: "stage", text: `it should be in ${right.to} (${right.short}): decizo check ${c.id}` })),
     ...(board.length ? [{ id: "", kind: "board", text: `${board.length} change(s) made on the board and not read by the agent yet`, items: board.slice(-10).map((e) => ({ id: e.item, action: e.action, text: e.summary })) }] : []),
     ...epics,
     ...active.filter((c) => tempo.get(c.id).state === "back").map((c) => ({ id: c.id, kind: "back", text: `the pause ended on ${c.resumeWhen}: resume, pause again or archive?` })),
@@ -131,9 +131,9 @@ export function statusText(o, { all = false, name = "" } = {}) {
   ]);
   block("In building", [...o.building.slice(0, long).map((b) => `  ${b.id} — ${clip(b.title, 60)} · ${b.tasks.done}/${b.tasks.total} tasks${b.paused ? ` · paused: ${clip(b.paused, 60)}` : b.blocked ? ` · blocked: ${clip(b.blocked, 80)}` : b.next ? ` · next: ${clip(b.next, 100)}` : ""}`), ...more(o.building, long)]);
   block("Next in the queue", [...o.queue.slice(0, all ? Infinity : 1).map((q) => `  ${q.position}. ${q.id} — ${clip(q.title, 80)}`), ...more(o.queue, all ? Infinity : 1)]);
-  block("Notices", [...o.alerts.slice(0, n).map((a) => `  ${a.id ? `${a.id}: ` : ""}${a.text}`), ...more(o.alerts, n, " (kondo status --all)")]);
+  block("Notices", [...o.alerts.slice(0, n).map((a) => `  ${a.id ? `${a.id}: ` : ""}${a.text}`), ...more(o.alerts, n, " (decizo status --all)")]);
   if (all) block("Paused", o.paused.map((p) => `  ${p.id} — ${clip(p.why, 100)} (until ${clip(p.until || "?", 80)})`));
-  if (o.projectEmpty) out.push("", "The project has no goal written yet: kondo project --goal \"...\" --user-said \"...\"");
+  if (o.projectEmpty) out.push("", "The project has no goal written yet: decizo project --goal \"...\" --user-said \"...\"");
   return out.join("\n");
 }
 
@@ -145,7 +145,7 @@ export function brief(repo, id) {
   const project = readProject(repo);
   const areas = card.areas.map((slug) => project.areas.find((a) => a.slug === slug) || emptyArea({ slug }));
   const undefinedAreas = areas.filter(needsDefinition).map((a) => ({ code: "area_undefined",
-    message: `Area "${a.slug}" is not defined. Propose defining it with the user. If they do not want that, mark it as grouping in .kondo/areas.md.` }));
+    message: `Area "${a.slug}" is not defined. Propose defining it with the user. If they do not want that, mark it as grouping in .decizo/areas.md.` }));
   const at = (other) => cards.find((c) => c.id === other);
   const linked = [
     ...card.follows.map((x) => ["follows", x]), ...cards.filter((c) => c.follows.includes(id)).map((c) => ["followed by", c.id]),
@@ -188,12 +188,12 @@ export function briefText(b) {
     const fields = [["Goal", a.goal], ["Scope", a.scope], ["Out of scope", a.out]];
     if (a.epic) fields.push(["Ends when", a.ends || "all its cards are done"]);
     const lines = fields.map(([label, text]) => `${label}: ${clip(text, 600) || "(not written)"}`);
-    if (fields.some(([, text]) => Array.from(oneLine(text)).length > 600)) lines.push(`Read the full area with kondo project ${a.slug}.`);
+    if (fields.some(([, text]) => Array.from(oneLine(text)).length > 600)) lines.push(`Read the full area with decizo project ${a.slug}.`);
     block(`Area: ${a.name} (${a.slug})`, lines);
   }
   const areaRule = (g) => defined.some((a) => a.slug === g.section);
   block("Guidelines that hold here", b.project.guidelines.map((g) => `${areaRule(g) ? `[area ${g.section}] ` : ""}${g.id ? `^${g.id} ` : ""}${g.text}${g.strength === "should" ? " [a preference, not a rule]" : ""}`));
   if (b.project.guidelines.some(areaRule)) out.push("A rule of the Project wins over a rule of an area unless the user recorded an explicit exception. When two areas disagree, show both rules and let the user choose.");
-  block("Sections of the Project (kondo project <section> [heading])", b.project.sections.map((s) => `${s.slug} — read when: ${s.when}`));
+  block("Sections of the Project (decizo project <section> [heading])", b.project.sections.map((s) => `${s.slug} — read when: ${s.when}`));
   return out.join("\n");
 }

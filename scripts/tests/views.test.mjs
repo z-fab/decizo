@@ -11,7 +11,7 @@ import { bytes, putCard, tempRepo } from "./helpers.mjs";
 const OK = { userSaid: "vale para tudo" };
 const at = (day) => new Date(`${day}T12:00:00`);
 const put = (repo, name, text) => {
-  const file = path.join(repo, ".kondo", name);
+  const file = path.join(repo, ".decizo", name);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text);
 };
@@ -24,7 +24,7 @@ test("the summary shows at most three questions and three notices, with the tota
   assert.equal(text.match(/^ {2}answer/gm).length, 3);
   assert.match(text, /5 open questions in all/);
   assert.equal(text.match(/stopped in shaping/g).length, 3);
-  assert.match(text, /2 more \(kondo status --all\)/);
+  assert.match(text, /2 more \(decizo status --all\)/);
   assert.equal(statusText(o, { all: true }).match(/^ {2}answer/gm).length, 5);
 });
 
@@ -59,13 +59,13 @@ test("a Design that waits for the user and a card in the wrong stage are shown, 
   putCard(repo, "b", { status: "shaping", design: "It does this.\n", body: "## Open Questions\n- [ ] Which?" });
   putCard(repo, "c", { status: "ready", design: "It does this.\n", plan: plan.replace("- [ ] a check", "") });
   putCard(repo, "d", { status: "ready", design: "It does this.\n", plan });
-  const before = bytes(path.join(repo, ".kondo/cards"));
+  const before = bytes(path.join(repo, ".decizo/cards"));
   const o = overview(repo);
   assert.deepEqual(o.designs.map((d) => d.id), ["a"]);
   assert.deepEqual(o.alerts.filter((a) => a.kind === "stage").map((a) => a.id), ["c"]);
-  assert.match(statusText(o), /design {3}a .*can the Plan be written\?[\s\S]*c: it should be in shaping \(the Plan is not complete\): kondo check c/);
+  assert.match(statusText(o), /design {3}a .*can the Plan be written\?[\s\S]*c: it should be in shaping \(the Plan is not complete\): decizo check c/);
   assert.ok(checkAll(repo).warnings.some((w) => w.id === "c" && w.code === "stage"));
-  assert.deepEqual(bytes(path.join(repo, ".kondo/cards")), before);
+  assert.deepEqual(bytes(path.join(repo, ".decizo/cards")), before);
   setCard(repo, { id: "a", designOk: true, ...OK });
   assert.deepEqual(overview(repo).designs, []);
 });
@@ -78,7 +78,7 @@ test("finished work left in building is a notice in status and at the start of a
   assert.deepEqual(kinds(), []);
   put(repo, "cards/a/plan.md", plan("x"));
   assert.deepEqual(kinds(), ["finished"]);
-  assert.match(statusText(overview(repo)), /Notices\n  a: every task is finished .*kondo move a review/);
+  assert.match(statusText(overview(repo)), /Notices\n  a: every task is finished .*decizo move a review/);
   setCard(repo, { id: "a", blocked: "the test server is down" });
   assert.deepEqual(kinds(), []);
   setCard(repo, { id: "a", blocked: "" });
@@ -118,7 +118,7 @@ test("the Project changes only with the user's words; the first change writes th
   const { guideline } = changeProject(repo, { guideline: "Be kind", ...OK });
   let p = readProject(repo);
   assert.deepEqual([p.exists, p.goal, p.guidelines.map((g) => g.text)], [true, "Teach.", ["Short sentences.", "Be kind."]]);
-  assert.match(fs.readFileSync(path.join(repo, ".kondo/project/rules.md"), "utf8"), /rabc/);
+  assert.match(fs.readFileSync(path.join(repo, ".decizo/project/rules.md"), "utf8"), /rabc/);
   changeProject(repo, { newSection: "voice", title: "Voice", when: "writing for the user", ...OK });
   const own = changeProject(repo, { guideline: "No slang", section: "voice", ...OK }).guideline;
   changeProject(repo, { guideline: "Be kind and brief", replaces: guideline, ...OK });
@@ -137,10 +137,10 @@ test("the Project changes only with the user's words; the first change writes th
 
 test("init twice changes nothing, refreshes an old block of AGENTS.md and keeps the rest", (t) => {
   const repo = tempRepo(t);
-  fs.writeFileSync(path.join(repo, "AGENTS.md"), "# Mine\n\n<!-- kondo -->\nold\n<!-- /kondo -->\n\n## After\n");
+  fs.writeFileSync(path.join(repo, "AGENTS.md"), "# Mine\n\n<!-- decizo -->\nold\n<!-- /decizo -->\n\n## After\n");
   init(repo, { lang: "pt" });
   const agents = fs.readFileSync(path.join(repo, "AGENTS.md"), "utf8");
-  assert.match(agents, /^# Mine\n\n<!-- kondo -->\n## kondo[\s\S]*<!-- \/kondo -->\n\n## After\n$/);
+  assert.match(agents, /^# Mine\n\n<!-- decizo -->\n## decizo[\s\S]*<!-- \/decizo -->\n\n## After\n$/);
   const before = bytes(repo);
   init(repo);
   assert.deepEqual(bytes(repo), before);

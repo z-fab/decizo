@@ -57,7 +57,7 @@ export function readDesign(repo, card) {
 }
 
 const BOX = /^(\s*[-*]\s+)\[([ xX/])\]\s+(.+?)\s*$/;
-// A proof: "<command> → <result>", with an optional commit mark left by an older kondo.
+// A proof: "<command> → <result>", with an optional commit mark left by an older decizo.
 export function parseProof(raw) {
   const text = oneLine(raw).replace(/\s+@[0-9a-f]{7,40}\+?$/, "");
   const at = Math.max(text.lastIndexOf(" → "), text.lastIndexOf(" -> "));
@@ -98,7 +98,7 @@ function readCheck(box, kind, issues) {
   }
   const failed = text.match(/\s+—\s+failed:\s*(.*)$/);
   const proof = text.match(/\s+—\s+evidence:\s*(.*)$/);
-  // Marks of an older kondo: neither renews a proof here.
+  // Marks of an older decizo: neither renews a proof here.
   const old = text.match(/\s+—\s+(?:kept|stale) \(round \d+\):?\s*(.*)$/);
   check.text = text.slice(0, Math.min(...[failed, proof, old].filter(Boolean).map((m) => m.index), text.length)).trim();
   if (old?.[1] && !check.previous) check.previous = old[1].trim();

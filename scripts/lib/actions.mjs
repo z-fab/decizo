@@ -1,6 +1,6 @@
 // Everything that changes a card, for the command line and for the board alike. Each action runs in one
 // write transaction: it reads, checks and writes, or it writes nothing.
-import { KondoError, STAGES, actorOf, addLog, appendTo, assertId, assertReady, attribution, cardFiles, clip, docText, fail, isDate, needsUser, newCardDoc, oneLine, parseDoc, paths, readAreas, readCard, readCards, readConfig, readText, relative, setField, today, transaction, writeCard } from "./store.mjs";
+import { DecizoError, STAGES, actorOf, addLog, appendTo, assertId, assertReady, attribution, cardFiles, clip, docText, fail, isDate, needsUser, newCardDoc, oneLine, parseDoc, paths, readAreas, readCard, readCards, readConfig, readText, relative, setField, today, transaction, writeCard } from "./store.mjs";
 import { addDecision, addNote, addQuestion, answerQuestion, parseMemory, readWitness, refId, recall, tampered } from "./memory.mjs";
 import { PLAN_SECTIONS, readDesign, readPlan } from "./docs.mjs";
 import { atHead, changedPaths, chosenPaths, cleanRef, deliveryOf, differentFiles, fingerprint, identity, isSubmodule, recordOf, refProblem, someFiles, storedPaths } from "./delivery.mjs";
@@ -22,8 +22,8 @@ function act(repo, { via = "cli", userSaid, dryRun = false, now = new Date() } =
 
 const open = (card, what) => {
   if (card.mergedInto) fail(`"${card.id}" was merged into "${card.mergedInto}".`);
-  if (card.status === "done") fail(`"${card.id}" is done and does not take ${what}. A new request is a new card: kondo new <id> --follows ${card.id}`);
-  if (card.status === "archived") fail(`"${card.id}" is archived. Bring it back first: kondo move ${card.id} shaping --user-said "..."`);
+  if (card.status === "done") fail(`"${card.id}" is done and does not take ${what}. A new request is a new card: decizo new <id> --follows ${card.id}`);
+  if (card.status === "archived") fail(`"${card.id}" is archived. Bring it back first: decizo move ${card.id} shaping --user-said "..."`);
 };
 
 // The end of the queue. Older cards may have no place yet: they get one, in the order they are shown.
@@ -60,7 +60,7 @@ function settle(repo, tx, card, now) {
 }
 const reminder = (card) => (card.status === "building" ? " The card is in building: if this asks for work, add it under Tasks in plan.md, even when it is small or done already." : "");
 
-// The stage of one card put right, for kondo check. It takes the lock only when there is something to write.
+// The stage of one card put right, for decizo check. It takes the lock only when there is something to write.
 export function settleCard(repo, { id, ...rest }) {
   const view = load(repo, readCard(repo, id), undefined, { files: false });
   const moves = Boolean(rightStage(view));
@@ -74,14 +74,14 @@ export function settleCard(repo, { id, ...rest }) {
   return message;
 }
 
-// The line used as the source of a decision must have been written by kondo (or be in the last commit).
+// The line used as the source of a decision must have been written by decizo (or be in the last commit).
 function trusted(repo, card, source) {
   const witness = readWitness(repo);
   const heads = atHead(repo, [relative(repo, card.files.card)]);
   if (!witness.exists || !heads.size) return;
   const id = refId(source);
   const forged = tampered(card, [...heads.values()][0], witness.of(card.id)).some((l) => parseMemory(l.text, l.section).id === id);
-  if (forged) fail(`^${id} was not written by kondo, so it cannot be the source of a decision. Use the user's words with --user-said.`);
+  if (forged) fail(`^${id} was not written by decizo, so it cannot be the source of a decision. Use the user's words with --user-said.`);
 }
 
 function checkLinks(repo, id, { follows = [], related = [] }) {
@@ -106,7 +106,7 @@ function checkedAreas(repo, value) {
   if (!slugs.length) return "";
   const areas = readAreas(repo);
   const active = areas.filter((a) => !a.retired).map((a) => a.slug);
-  for (const slug of slugs) if (!active.includes(slug)) fail(`There is no area "${slug}" in use. Areas are lines of .kondo/areas.md${active.length ? `: ${active.join(", ")}` : ""}.`);
+  for (const slug of slugs) if (!active.includes(slug)) fail(`There is no area "${slug}" in use. Areas are lines of .decizo/areas.md${active.length ? `: ${active.join(", ")}` : ""}.`);
   return slugs.length === 1 ? slugs[0] : slugs;
 }
 
@@ -218,7 +218,7 @@ export function setCard(repo, { id, follows = [], related = [], unlink = [], pau
     let moved = "";
     if (release) {
       const refuse = (code, message) => {
-        throw new KondoError(`The Plan of "${id}" cannot be written yet:\n  - ${message}`, { code: "missing", missing: [{ code, message }] });
+        throw new DecizoError(`The Plan of "${id}" cannot be written yet:\n  - ${message}`, { code: "missing", missing: [{ code, message }] });
       };
       if (actor.by !== "user") fail(needsUser("Saying that the Plan can be written"));
       if (expect ? card.status !== expect : !["shaping", "ready"].includes(card.status)) refuse("other_stage", `it is in ${card.status} now, and the Plan is written in shaping`);
@@ -268,7 +268,7 @@ export function note(repo, { id, text, decision = false, why, replaces, noDesign
     if (source) trusted(repo, card, source);
     if (exception) {
       const known = readProject(repo).guidelines.map((g) => g.id).filter(Boolean);
-      if (!known.includes(String(exception).replace(/^\^/, ""))) fail(`There is no guideline ${exception} in the Project (kondo project lists them).`);
+      if (!known.includes(String(exception).replace(/^\^/, ""))) fail(`There is no guideline ${exception} in the Project (decizo project lists them).`);
     }
     const out = decision ? addDecision(repo, tx, card, { text, why, replaces, noDesign, source, exception, actor, now }) : addNote(repo, tx, card, { text, replaces, actor, now });
     const moved = decision ? reminder(card) || settle(repo, tx, card, now) : "";
@@ -307,7 +307,7 @@ function checkoutFiles(repo, card, wanted) {
     return { missing: [{ code: "which_files", message: `${others.map((c) => `"${c.id}"`).join(", ")} is under way too, and the folder may have its changes: say which files are of "${card.id}", with one --file "<path>" for each file or folder (--file . is everything). Changed now: ${someFiles(all, 30)}` }] };
   }
   const { chosen, unknown } = wanted.length ? chosenPaths(repo, all, wanted) : { chosen: all, unknown: [] };
-  return { all, chosen, others, missing: unknown.length ? [{ code: "unknown_files", message: `no uncommitted change of this project in ${unknown.map((f) => JSON.stringify(f)).join(", ")} (paths start at the project folder; .kondo/ and what is inside a submodule do not count)` }] : [] };
+  return { all, chosen, others, missing: unknown.length ? [{ code: "unknown_files", message: `no uncommitted change of this project in ${unknown.map((f) => JSON.stringify(f)).join(", ")} (paths start at the project folder; .decizo/ and what is inside a submodule do not count)` }] : [] };
 }
 
 export function moveCard(repo, { id, to, ref, files: wanted = [], note: why = "", adjust = [], accept = [], delivery, design, supersededBy, expect, ...rest }) {
@@ -319,7 +319,7 @@ export function moveCard(repo, { id, to, ref, files: wanted = [], note: why = ""
     const points = adjust.map(oneLine).filter(Boolean);
     const input = { ref, note: supersededBy && !oneLine(why) ? `replaced by ${supersededBy}` : why, adjust: points, accept: accept.map(oneLine), delivery, design };
     // The board says in which stage the card was shown: the same click means another thing in another stage.
-    if (expect && from !== expect) throw new KondoError(`"${id}" is in ${from} now, not in ${expect}: look at it again and decide.`, { code: "missing", missing: [{ code: "other_stage", message: `it is in ${from} now, not in ${expect}` }] });
+    if (expect && from !== expect) throw new DecizoError(`"${id}" is in ${from} now, not in ${expect}: look at it again and decide.`, { code: "missing", missing: [{ code: "other_stage", message: `it is in ${from} now, not in ${expect}` }] });
     const missing = evaluate(view, to, input, actor);
     if (supersededBy) {
       if (to !== "archived") missing.push({ code: "superseded", message: "--superseded-by goes with archived" });
@@ -330,7 +330,7 @@ export function moveCard(repo, { id, to, ref, files: wanted = [], note: why = ""
       checkout = checkoutFiles(repo, card, wanted);
       missing.push(...checkout.missing);
     } else if (wanted.length) missing.push({ code: "file_ref", message: "--file goes with a delivery that has no commit: move <id> review --ref checkout" });
-    if (missing.length) throw new KondoError(`"${id}" cannot go from ${from} to ${to} yet:\n${missing.map((m) => `  - ${m.message}`).join("\n")}`, { code: "missing", missing });
+    if (missing.length) throw new DecizoError(`"${id}" cannot go from ${from} to ${to} yet:\n${missing.map((m) => `  - ${m.message}`).join("\n")}`, { code: "missing", missing });
 
     const warnings = [...crowd(repo, card, to), ...notices(view).map((n) => n.message)];
     let extra = oneLine(input.note);
@@ -378,7 +378,7 @@ export function moveCard(repo, { id, to, ref, files: wanted = [], note: why = ""
       setField(card.doc, "next", "");
       extra = [`delivery ${delivery}`, input.accept.length && `accepted without proof: ${input.accept.map((a) => JSON.stringify(a)).join(", ")}`, extra].filter(Boolean).join("; ");
     }
-    // The implemented work of an older kondo that froze a scope: the new passages replace those marks.
+    // The implemented work of an older decizo that froze a scope: the new passages replace those marks.
     for (const key of ["design_outdated", "delivered_scope", "rework_from_seq"]) if (key in card.doc.data) setField(card.doc, key, undefined);
     addLog(card, `${from} -> ${to} ${attribution(actor)}${extra ? ` — ${extra}` : ""}`, { now });
     if (to === "review") {

@@ -67,7 +67,7 @@ test("the model keeps ordered areas, the section, its Markdown and its links for
   const area = S.model.areas.find((a) => a.slug === "move");
   const section = S.model.project.sections.find((s) => s.slug === "move");
   assert.equal(section.area, true);
-  assert.deepEqual([area.color, area.shape, area.purpose, area.defined, area.epic, area.file], ["amber", "triangle", "Import", true, true, ".kondo/project/move.md"]);
+  assert.deepEqual([area.color, area.shape, area.purpose, area.defined, area.epic, area.file], ["amber", "triangle", "Import", true, true, ".decizo/project/move.md"]);
   assert.deepEqual([area.goal, area.scope, area.out, area.ends], ["**Import** <script> & keep records.", "- [Shared card](../cards/shared/shared.md)", "- *History*", "The old site is **off**."]);
   assert.deepEqual(area.links, section.links);
   assert.equal(area.links["../cards/shared/shared.md"].card, "shared");

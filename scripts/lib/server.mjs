@@ -1,10 +1,10 @@
 // The live board, for the one person at this computer.
 //   - it listens on 127.0.0.1 only, and answers only requests addressed to it by that name;
 //   - every address starts with a secret made at each start, so a page left open by another program that used
-//     this port before cannot find the board; the files have their own, since a page of .kondo/ sees its address;
+//     this port before cannot find the board; the files have their own, since a page of .decizo/ sees its address;
 //   - a change needs the token written in the page (another site cannot read it), the right origin and JSON;
 //   - a change is a click of the user, and goes through the same actions and rules as the command line;
-//   - files of .kondo/ are read as images, text or pages; a page (a prototype) runs shut in a sandbox, so it
+//   - files of .decizo/ are read as images, text or pages; a page (a prototype) runs shut in a sandbox, so it
 //     cannot reach the board.
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -109,7 +109,7 @@ export function handler(repo, { token, port, home, files }) {
       throw new HttpError(400, "Bad address.");
     }
     const found = rel.includes("\0") ? "" : boardFile(repo, rel);
-    if (!found) throw new HttpError(404, "There is no such file in .kondo/.");
+    if (!found) throw new HttpError(404, "There is no such file in .decizo/.");
     if (fs.statSync(found).size > FILE) throw new HttpError(413, "The file is too large to show here.");
     const bytes = fs.readFileSync(found);
     const type = TYPES[path.extname(found).toLowerCase()] || "text/plain; charset=utf-8";
@@ -127,15 +127,15 @@ export function handler(repo, { token, port, home, files }) {
       if (url.pathname === `${home}api/board`) return sendJson(res, 200, url.searchParams.get("stamp") === stampOf(repo) ? { same: true } : { board: board() });
       if (url.pathname.startsWith(files)) return file(res, url);
       if (url.pathname === "/favicon.ico") return send(res, 204, {}, "");
-      if (url.pathname === "/") return send(res, 403, { "Content-Type": "text/plain; charset=utf-8" }, "Open the whole address that “kondo board” wrote in the terminal.\n");
+      if (url.pathname === "/") return send(res, 403, { "Content-Type": "text/plain; charset=utf-8" }, "Open the whole address that “decizo board” wrote in the terminal.\n");
       throw new HttpError(404, "Not found.");
     }
-    if (req.method === "POST" && url.pathname.endsWith("/api/act") && url.pathname !== `${home}api/act`) throw new HttpError(403, "This page is of a board that stopped. Open it again with “kondo board”.");
+    if (req.method === "POST" && url.pathname.endsWith("/api/act") && url.pathname !== `${home}api/act`) throw new HttpError(403, "This page is of a board that stopped. Open it again with “decizo board”.");
     if (req.method !== "POST" || url.pathname !== `${home}api/act`) throw new HttpError(req.method === "POST" ? 404 : 405, "Not found.");
     const { origin } = req.headers;
     const site = req.headers["sec-fetch-site"];
     if ((origin !== undefined && !here.some((h) => origin === `http://${h}`)) || (site !== undefined && site !== "same-origin")) throw new HttpError(403, "The request came from another site.");
-    if (!same(req.headers["x-kondo-token"], token)) throw new HttpError(403, "This page is of a board that stopped. Open it again with “kondo board”.");
+    if (!same(req.headers["x-decizo-token"], token)) throw new HttpError(403, "This page is of a board that stopped. Open it again with “decizo board”.");
     if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) throw new HttpError(415, "The body must be JSON.");
     const input = await readBody(req);
     const [shape, run] = (typeof input.action === "string" && Object.hasOwn(ACTIONS, input.action) && ACTIONS[input.action]) || [];
@@ -153,7 +153,7 @@ export function handler(repo, { token, port, home, files }) {
 
   return (req, res) => route(req, res).catch((error) => {
     if (res.headersSent) return res.end();
-    const known = error.name === "KondoError" || error.constructor?.name === "KondoError";
+    const known = error.name === "DecizoError" || error.constructor?.name === "DecizoError";
     const status = error.status || (error.code === "not_found" ? 404 : (error.missing || []).some((m) => /^other_/.test(m.code)) ? 409 : known ? 422 : 500);
     // The state goes along with a refusal, so the page shows what is there now.
     let now;
@@ -162,7 +162,7 @@ export function handler(repo, { token, port, home, files }) {
     } catch {
       /* the message is enough */
     }
-    return sendJson(res, status, { ok: false, error: status === 500 ? "Something failed while reading .kondo/." : error.message, missing: error.missing || [], board: now });
+    return sendJson(res, status, { ok: false, error: status === 500 ? "Something failed while reading .decizo/." : error.message, missing: error.missing || [], board: now });
   });
 }
 

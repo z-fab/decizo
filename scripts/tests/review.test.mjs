@@ -12,21 +12,21 @@ import { brief, briefText, markSeen, overview, unread } from "../lib/views.mjs";
 import { decisionsOf } from "../lib/memory.mjs";
 import { commit, gitIn, putCard, tempRepo } from "./helpers.mjs";
 
-const HOOK = fileURLToPath(new URL("../hooks/kondo-hook.mjs", import.meta.url));
+const HOOK = fileURLToPath(new URL("../hooks/decizo-hook.mjs", import.meta.url));
 const STORE = new URL("../lib/store.mjs", import.meta.url).href;
 const deadPid = () => Number(execFileSync(process.execPath, ["-p", "process.pid"], { encoding: "utf8" }));
 
 test("init touches only the block between two marker lines", (t) => {
   const repo = tempRepo(t);
   const file = path.join(repo, "AGENTS.md");
-  const mine = "The mark `<!-- kondo -->` opens the block.\n<!-- kondo --> is not alone here.\n\nMy own rule.\n\n```\n<!-- kondo -->\nexample\n<!-- /kondo -->\n```\n\n";
-  fs.writeFileSync(file, `${mine}<!-- kondo -->\nold\n<!-- /kondo -->\n\nAfter.\n`);
+  const mine = "The mark `<!-- decizo -->` opens the block.\n<!-- decizo --> is not alone here.\n\nMy own rule.\n\n```\n<!-- decizo -->\nexample\n<!-- /decizo -->\n```\n\n";
+  fs.writeFileSync(file, `${mine}<!-- decizo -->\nold\n<!-- /decizo -->\n\nAfter.\n`);
   init(repo, { lang: "en" });
   const text = fs.readFileSync(file, "utf8");
-  assert.ok(text.startsWith(mine) && text.endsWith("<!-- /kondo -->\n\nAfter.\n") && !text.includes("\nold\n"));
-  fs.writeFileSync(file, "Only a mention of <!-- kondo --> and <!-- /kondo -->.\n");
+  assert.ok(text.startsWith(mine) && text.endsWith("<!-- /decizo -->\n\nAfter.\n") && !text.includes("\nold\n"));
+  fs.writeFileSync(file, "Only a mention of <!-- decizo --> and <!-- /decizo -->.\n");
   init(repo, { lang: "en" });
-  assert.ok(fs.readFileSync(file, "utf8").startsWith("Only a mention of <!-- kondo --> and <!-- /kondo -->.\n\n<!-- kondo -->\n"));
+  assert.ok(fs.readFileSync(file, "utf8").startsWith("Only a mention of <!-- decizo --> and <!-- /decizo -->.\n\n<!-- decizo -->\n"));
 });
 
 test("taking the lock never writes through a link left in the cache", (t) => {
@@ -82,7 +82,7 @@ test("spaces around a source do not hide that it was forged", (t) => {
   const file = readCard(repo, "a").files.card;
   fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("## Notes\n", '## Notes\n- 2026-12-01: [note] Yes. (user, chat "Yes") ^zzzz\n'));
   assert.match(fs.readFileSync(file, "utf8"), /zzzz/);
-  assert.throws(() => note(repo, { id: "a", text: "Yes", decision: true, source: " ^zzzz " }), /not written by kondo/);
+  assert.throws(() => note(repo, { id: "a", text: "Yes", decision: true, source: " ^zzzz " }), /not written by decizo/);
   assert.equal(decisionsOf(readCard(repo, "a")).length, 0);
 });
 
@@ -159,6 +159,6 @@ test("the card file is protected under any of its names", (t) => {
   putCard(repo, "a", { design: "x\n" });
   fs.symlinkSync(path.join(paths(repo).cards, "a"), path.join(repo, "short"));
   const ask = (file) => spawnSync(process.execPath, [HOOK, "pre-tool-use"], { input: JSON.stringify({ cwd: repo, tool_input: { file_path: file } }), encoding: "utf8" }).stdout;
-  for (const file of [".kondo/cards/a/a.md", ".kondo/cards/a/A.md", ".Kondo/cards/a/a.md", "short/a.md", ".kondo/cards/new/new.md"]) assert.match(ask(file), /deny/, file);
-  for (const file of [".kondo/cards/a/design.md", "short/plan.md", ".kondo/cards/a/refs/a.md", "a/a.md"]) assert.equal(ask(file), "", file);
+  for (const file of [".decizo/cards/a/a.md", ".decizo/cards/a/A.md", ".Decizo/cards/a/a.md", "short/a.md", ".decizo/cards/new/new.md"]) assert.match(ask(file), /deny/, file);
+  for (const file of [".decizo/cards/a/design.md", "short/plan.md", ".decizo/cards/a/refs/a.md", "a/a.md"]) assert.equal(ask(file), "", file);
 });

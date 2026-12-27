@@ -8,16 +8,16 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const FIXTURES = path.join(HERE, "fixtures");
 
 export function tempRepo(t, { git = false, legacy = false } = {}) {
-  const repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "kondo-")));
+  const repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "decizo-")));
   t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
-  if (legacy) fs.cpSync(path.join(FIXTURES, "legacy", "kondo"), path.join(repo, ".kondo"), { recursive: true });
-  else fs.mkdirSync(path.join(repo, ".kondo", "cards"), { recursive: true });
+  if (legacy) fs.cpSync(path.join(FIXTURES, "legacy", "decizo"), path.join(repo, ".decizo"), { recursive: true });
+  else fs.mkdirSync(path.join(repo, ".decizo", "cards"), { recursive: true });
   if (git) {
     gitIn(repo, "init", "-q", "-b", "main");
     gitIn(repo, "config", "user.name", "Test");
     gitIn(repo, "config", "user.email", "test@example.invalid");
     gitIn(repo, "config", "commit.gpgsign", "false");
-    fs.writeFileSync(path.join(repo, ".kondo", ".gitignore"), ".cache/\n");
+    fs.writeFileSync(path.join(repo, ".decizo", ".gitignore"), ".cache/\n");
     fs.writeFileSync(path.join(repo, "app.txt"), "one\n");
     commit(repo, "base");
   }
@@ -42,7 +42,7 @@ export function bytes(dir) {
 }
 
 export function putCard(repo, id, { status = "shaping", body = "", fields = {}, design, plan } = {}) {
-  const dir = path.join(repo, ".kondo", "cards", id);
+  const dir = path.join(repo, ".decizo", "cards", id);
   fs.mkdirSync(dir, { recursive: true });
   const head = { id, title: `Card ${id}`, summary: "One line", status, created_at: "2026-01-02", updated_at: "2026-01-02", ...fields };
   fs.writeFileSync(path.join(dir, `${id}.md`), `---\n${Object.entries(head).map(([k, v]) => `${k}: ${v}`).join("\n")}\n---\n\n${body}\n`);

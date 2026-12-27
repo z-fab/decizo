@@ -1,5 +1,5 @@
 // The data of the board and its page. The page is one file with everything inside: the live server sends it,
-// and `kondo board --out` writes it to disk as a copy for reading.
+// and `decizo board --out` writes it to disk as a copy for reading.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +25,7 @@ const SIGNATURES = { "image/png": /^\x89PNG/, "image/jpeg": /^\xff\xd8\xff/, "im
 // An image is one by its content, not by its name.
 export const isImage = (bytes, type) => Boolean(SIGNATURES[type]?.test(bytes.subarray(0, 12).toString("latin1")));
 
-// A file the board may show: inside .kondo/ for real, with no hidden folder on the way (the cache is one).
+// A file the board may show: inside .decizo/ for real, with no hidden folder on the way (the cache is one).
 export function boardFile(repo, rel) {
   const base = paths(repo).base;
   const file = path.resolve(base, rel);
@@ -56,7 +56,7 @@ function target(repo, from, raw, cards) {
   if (!safe) return { kind: "outside", path: raw };
   const shown = relative(repo, file);
   if (!fs.existsSync(file)) return { kind: "missing", path: shown };
-  const card = shown.match(/^\.kondo\/cards\/(?:[^/]+\/merged\/)*([^/]+)(?:\/(\1|design|plan)\.md)?$/);
+  const card = shown.match(/^\.decizo\/cards\/(?:[^/]+\/merged\/)*([^/]+)(?:\/(\1|design|plan)\.md)?$/);
   if (card && cards.has(card[1])) return { kind: "card", path: shown, card: card[1], tab: card[2] === "design" || card[2] === "plan" ? card[2] : "overview" };
   const rel = path.relative(paths(repo).base, file).split(path.sep).join("/");
   if (rel.startsWith("..") || !boardFile(repo, rel)) return { kind: "code", path: shown };
@@ -189,7 +189,7 @@ export function page(data, { token = "" } = {}) {
 export function writeBoard(repo, file) {
   const out = path.resolve(file);
   if (!/\.html?$/i.test(out)) fail("--out writes an .html file.");
-  if (fs.existsSync(out) && !/<meta name="generator" content="kondo"/.test((readText(out) || "").slice(0, 2000))) fail(`${out} exists and is not a board: choose another name.`);
+  if (fs.existsSync(out) && !/<meta name="generator" content="decizo"/.test((readText(out) || "").slice(0, 2000))) fail(`${out} exists and is not a board: choose another name.`);
   const data = boardData(repo);
   let left = IMAGES;
   const seen = new Map();

@@ -49,9 +49,9 @@ test("only listed sections with a goal define areas, in either language", (t) =>
   assert.deepEqual(p.sections.map((s) => [s.slug, s.area]), [["site", true], ["app", true], ["voice", undefined]]);
   assert.deepEqual(p.areas.map((a) => a.slug), readAreas(repo).map((a) => a.slug));
   assert.deepEqual(p.areas[0], { slug: "site", name: "Website", purpose: "Public pages", defined: true, grouping: false, retired: false,
-    epic: false, goal: "Inform.", scope: "Articles.", out: "Ads.", ends: "", file: ".kondo/project/site.md" });
+    epic: false, goal: "Inform.", scope: "Articles.", out: "Ads.", ends: "", file: ".decizo/project/site.md" });
   assert.deepEqual(p.areas[1], { slug: "app", name: "Application", purpose: "", defined: true, grouping: false, retired: false,
-    epic: true, goal: "Ler.", scope: "Textos.", out: "Vídeos.", ends: "Houver leitores.", file: ".kondo/project/app.md" });
+    epic: true, goal: "Ler.", scope: "Textos.", out: "Vídeos.", ends: "Houver leitores.", file: ".decizo/project/app.md" });
   for (const a of p.areas.slice(2)) assert.deepEqual([a.defined, a.epic, a.goal, a.scope, a.out, a.ends, a.file], [false, false, "", "", "", "", ""]);
   assert.deepEqual(bytes(repo), before);
 });
@@ -162,10 +162,10 @@ test("the brief brings area context and rules in addition to the cited sections"
   assert.equal(text.match(/Ends when:/g).length, 1);
   assert.match(text, /\[area app\] Usar títulos\./);
   assert.match(text, /\[area site\] Include links\./);
-  assert.doesNotMatch(text, /\[area voice\]|kondo project site/);
+  assert.doesNotMatch(text, /\[area voice\]|decizo project site/);
   assert.match(text, /Project wins.*explicit exception.*two areas disagree.*show both.*user choose/);
   assert.equal(text.match(/is not defined/g).length, 1);
-  assert.match(text, /voice.*is not defined.*Propose defining.*user.*grouping.*\.kondo\/areas.md/);
+  assert.match(text, /voice.*is not defined.*Propose defining.*user.*grouping.*\.decizo\/areas.md/);
   assert.deepEqual(bytes(repo), before);
 });
 
@@ -176,7 +176,7 @@ test("the brief clips each text alone and only explains precedence for area rule
   const text = briefText(b);
   assert.equal(b.areas[0].ends.length, 704);
   assert.equal(text.match(/x{599}…/g).length, 4);
-  assert.match(text, /kondo project site/);
+  assert.match(text, /decizo project site/);
   assert.doesNotMatch(text, /tail|exception|disagree/);
   section(repo, "site", site + "## Ends when\n<!-- no condition -->\n");
   assert.match(briefText(brief(repo, "one")), /Ends when: all its cards are done/);

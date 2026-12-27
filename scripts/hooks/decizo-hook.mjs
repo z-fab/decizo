@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Hooks for Claude Code. They run inside this process and never break a session.
 //   session-start  gives the state of the product, with no Git and always with some text
-//   pre-tool-use   keeps card files for the kondo commands (they carry the user's words)
+//   pre-tool-use   keeps card files for the decizo commands (they carry the user's words)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const emit = (hookEventName, fields) => process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { hookEventName, ...fields } })}\n`);
-const NEXT = "Before working on a card run `kondo brief <id>`; before opening a new subject, `kondo recall \"<subject>\"`.";
+const NEXT = "Before working on a card run `decizo brief <id>`; before opening a new subject, `decizo recall \"<subject>\"`.";
 
 async function sessionStart(input) {
   const { findRoot } = await import("../lib/store.mjs");
@@ -18,12 +18,12 @@ async function sessionStart(input) {
     const { overview, statusText } = await import("../lib/views.mjs");
     text = statusText(overview(root, { files: false }), { name: path.basename(root) });
   } catch (error) {
-    text = `The summary could not be made (${String(error?.message || error).split("\n")[0].slice(0, 200)}). Run \`kondo check\`.`;
+    text = `The summary could not be made (${String(error?.message || error).split("\n")[0].slice(0, 200)}). Run \`decizo check\`.`;
   }
-  emit("SessionStart", { additionalContext: `State of the product in ${root}/.kondo (kondo):\n${text}\n\n${NEXT}` });
+  emit("SessionStart", { additionalContext: `State of the product in ${root}/.decizo (decizo):\n${text}\n\n${NEXT}` });
 }
 
-// cards/<id>/<id>.md, or cards/<a>/merged/<b>/<b>.md from an older kondo.
+// cards/<id>/<id>.md, or cards/<a>/merged/<b>/<b>.md from an older decizo.
 export function isCardFile(rel) {
   const parts = rel.split("/");
   if (parts[0] !== "cards" || parts.length < 3 || parts.length % 2 === 0) return false;
@@ -48,13 +48,13 @@ function preToolUse(input) {
   // The same file has other names: through a link, or in capital letters where the disk ignores them.
   const guarded = [asked, real(asked)].some((full) => {
     const parts = full.toLowerCase().split(path.sep);
-    const at = parts.lastIndexOf(".kondo");
+    const at = parts.lastIndexOf(".decizo");
     return at >= 0 && isCardFile(parts.slice(at + 1).join("/"));
   });
   if (!guarded) return;
   emit("PreToolUse", {
     permissionDecision: "deny",
-    permissionDecisionReason: "The card file keeps the user's words and its history: only the kondo commands write it (kondo note, ask, answer, set, move). design.md and plan.md, next to it, are yours to edit; then run kondo check <id>.",
+    permissionDecisionReason: "The card file keeps the user's words and its history: only the decizo commands write it (decizo note, ask, answer, set, move). design.md and plan.md, next to it, are yours to edit; then run decizo check <id>.",
   });
 }
 

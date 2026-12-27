@@ -15,7 +15,7 @@ export function git(repo, args, { input, timeout = 20000, optional = true } = {}
   }
 }
 const names = (text) => (text || "").split("\0").filter(Boolean);
-const OUTSIDE = ["--", ".", ":(exclude).kondo"];
+const OUTSIDE = ["--", ".", ":(exclude).decizo"];
 
 export function headOf(repo, options) {
   return (git(repo, ["rev-parse", "--short=12", "HEAD"], options) || "").trim();
@@ -63,7 +63,7 @@ export function refProblem(repo, ref) {
 }
 
 // --- Checkout deliveries -------------------------------------------------------------------------
-// The files of the card that differed from HEAD at the delivery, .kondo/ left out. Committing them as they
+// The files of the card that differed from HEAD at the delivery, .decizo/ left out. Committing them as they
 // are keeps the fingerprint; changing one of them does not. Other files are other work.
 
 export function changedPaths(repo) {
@@ -72,7 +72,7 @@ export function changedPaths(repo) {
   const base = headOf(repo) ? "HEAD" : (git(repo, ["hash-object", "-t", "tree", "--stdin"], { input: "", optional: false })).trim();
   const tracked = names(git(repo, ["diff", "--name-only", "-z", "--relative", "--no-renames", base, ...OUTSIDE], { optional: false }));
   const fresh = names(git(repo, ["ls-files", "--others", "--exclude-standard", "-z", ...OUTSIDE], { optional: false }));
-  return [...new Set([...tracked, ...fresh])].filter((p) => !p.startsWith(".kondo/")).sort();
+  return [...new Set([...tracked, ...fresh])].filter((p) => !p.startsWith(".decizo/")).sort();
 }
 
 // The changed files that the given paths cover: a file, or a folder with what is in it ("." is everything).
@@ -124,7 +124,7 @@ function entriesOf(repo, list, revision) {
   return list.map((name) => (revision ? tree.get(name) || ["", ""] : entryOf(repo, name, algorithm)));
 }
 
-// Same digest as kondo 1.1 to 2.4.5, so a delivery already waiting for review keeps its proof.
+// Same digest as decizo 1.1 to 2.4.5, so a delivery already waiting for review keeps its proof.
 function digestOf(list, entries) {
   const digest = crypto.createHash("sha256");
   entries.forEach((entry, i) => {

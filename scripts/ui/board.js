@@ -8,14 +8,14 @@ const css = (s) => CSS.escape(s);
 const keep = {
   get: (k) => {
     try {
-      return localStorage.getItem(`kondo3-${k}`);
+      return localStorage.getItem(`decizo3-${k}`);
     } catch {
       return null;
     }
   },
   set: (k, v) => {
     try {
-      localStorage.setItem(`kondo3-${k}`, v);
+      localStorage.setItem(`decizo3-${k}`, v);
     } catch {
       /* private window: the choice lasts while the page is open */
     }
@@ -28,7 +28,7 @@ function header() {
   const w = whereCounts();
   const n = Object.values(w).reduce((sum, list) => sum + list.length, 0);
   const nav = [["board", t("Board")], ["memory", t("Memory")], ["project", t("Project")]];
-  return `<a class="skiplink" href="#main">${esc(t("Skip to the content"))}</a><span class="brand"><i aria-hidden="true">${LOGO}</i>kondo</span><span class="proj">${esc(S.model.name)}</span><nav aria-label="${esc(t("Pages"))}">${nav.map(([k, label]) => `<button type="button" data-act="page" data-v="${k}"${S.page === k ? ' aria-current="page"' : ""}>${esc(label)}</button>`).join("")}</nav><span class="sp"></span>${S.model.live ? "" : `<span class="copy">${esc(t("Copy of {date}, for reading", { date: date(S.model.day) }))}</span>`}<button type="button" class="btn wherebtn" data-act="where" aria-expanded="${S.where}" aria-controls="where">${esc(t("Where we are"))}${n ? `<b aria-label="${esc(plural(n, "{n} thing depends on you.", "{n} things depend on you."))}">${n}</b>` : ""}</button><button type="button" class="iconbtn" data-act="theme" aria-label="${esc(t("Light or dark"))}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg></button>`;
+  return `<a class="skiplink" href="#main">${esc(t("Skip to the content"))}</a><span class="brand"><i aria-hidden="true">${LOGO}</i>decizo</span><span class="proj">${esc(S.model.name)}</span><nav aria-label="${esc(t("Pages"))}">${nav.map(([k, label]) => `<button type="button" data-act="page" data-v="${k}"${S.page === k ? ' aria-current="page"' : ""}>${esc(label)}</button>`).join("")}</nav><span class="sp"></span>${S.model.live ? "" : `<span class="copy">${esc(t("Copy of {date}, for reading", { date: date(S.model.day) }))}</span>`}<button type="button" class="btn wherebtn" data-act="where" aria-expanded="${S.where}" aria-controls="where">${esc(t("Where we are"))}${n ? `<b aria-label="${esc(plural(n, "{n} thing depends on you.", "{n} things depend on you."))}">${n}</b>` : ""}</button><button type="button" class="iconbtn" data-act="theme" aria-label="${esc(t("Light or dark"))}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg></button>`;
 }
 const pages = {
   board: () => `<div class="shell"><div class="waffle">${summaryHtml()}</div><div class="filter">${filterHtml()}</div><div id="view">${boardHtml()}</div></div>`,
@@ -57,7 +57,7 @@ function draw(where = "all") {
       $("card").innerHTML = sheetHtml(card);
     } catch (error) {
       console.error(error);
-      $("card").innerHTML = `<header class="top"><h2 id="dtitle" tabindex="-1">${esc(card.title)}</h2><button type="button" class="iconbtn" data-act="close" aria-label="${esc(t("Close the card"))}">${ICON.close}</button></header><div class="body" id="body"><p class="intro">${esc(t("This card could not be shown. Read it with “kondo brief {id}”.", { id: card.id }))}</p></div>`;
+      $("card").innerHTML = `<header class="top"><h2 id="dtitle" tabindex="-1">${esc(card.title)}</h2><button type="button" class="iconbtn" data-act="close" aria-label="${esc(t("Close the card"))}">${ICON.close}</button></header><div class="body" id="body"><p class="intro">${esc(t("This card could not be shown. Read it with “decizo brief {id}”.", { id: card.id }))}</p></div>`;
     }
     $("sheet").dataset.card = card.id;
     if (!$("sheet").open) {
@@ -191,7 +191,7 @@ async function act(action, fields, { message = "", chat = "" } = {}) {
   busy = true;
   document.body.classList.add("busy");
   try {
-    const res = await fetch("api/act", { method: "POST", headers: { "Content-Type": "application/json", "X-Kondo-Token": TOKEN }, body: JSON.stringify({ action, ...fields }) });
+    const res = await fetch("api/act", { method: "POST", headers: { "Content-Type": "application/json", "X-Decizo-Token": TOKEN }, body: JSON.stringify({ action, ...fields }) });
     const data = await res.json();
     quiet = performance.now() + 600;
     if (data.board) use(data.board);
@@ -210,7 +210,7 @@ async function act(action, fields, { message = "", chat = "" } = {}) {
     if (S.card && document.activeElement === document.body) toTurn();
     return data;
   } catch {
-    const text = t("The board is not running any more. Start it again with “kondo board”.");
+    const text = t("The board is not running any more. Start it again with “decizo board”.");
     if ($("dialog").open && $("derr")) problem(text);
     else toast(text, true);
     return false;
@@ -314,7 +314,7 @@ const DO = {
       toast(t("This file does not open here: {path}", { path: title }), true);
     }
   },
-  path: ({ v }) => ask(t("A file of the project"), `<p>${esc(t("This file is outside .kondo/. Open it in your editor:"))}</p>${say(v)}`),
+  path: ({ v }) => ask(t("A file of the project"), `<p>${esc(t("This file is outside .decizo/. Open it in your editor:"))}</p>${say(v)}`),
   missing: ({ v }) => ask(t("This link leads nowhere"), `<p>${esc(t("The file does not exist or is outside the project:"))}</p><pre><code>${esc(v)}</code></pre>`),
   copy: async ({ v }, el) => {
     try {

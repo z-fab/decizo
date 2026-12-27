@@ -108,7 +108,7 @@ test("every phrase of the board has its Portuguese, and none is left over", (t_)
   for (const m of words.slice(words.indexOf("const REASONS"), words.indexOf("let lang")).matchAll(/\w+: "((?:[^"\\]|\\.)*)"/g)) t(m[1]);
   assert.deepEqual([...missed], []);
   const keys = [...words.slice(0, words.indexOf("const REASONS")).matchAll(/"((?:[^"\\]|\\.)*)": "(?:[^"\\]|\\.)*"/g)].map((m) => m[1]);
-  assert.deepEqual(keys.filter((k) => !source.includes(`"${k}"`) && !words.slice(words.indexOf("const REASONS")).includes(`"${k}"`) && k !== "This page is of a board that stopped. Open it again with “kondo board”."), []);
+  assert.deepEqual(keys.filter((k) => !source.includes(`"${k}"`) && !words.slice(words.indexOf("const REASONS")).includes(`"${k}"`) && k !== "This page is of a board that stopped. Open it again with “decizo board”."), []);
   assert.equal(new Set(keys).size, keys.length);
 });
 
@@ -154,22 +154,22 @@ test("search finds words in any part, without accents, and says where", (t_) => 
   assert.equal(ui.search("  "), null);
 });
 
-test("the copy for reading has everything inside and changes nothing in .kondo", (t_) => {
+test("the copy for reading has everything inside and changes nothing in .decizo", (t_) => {
   const repo = full(t_);
-  const before = bytes(path.join(repo, ".kondo"));
+  const before = bytes(path.join(repo, ".decizo"));
   const out = writeBoard(repo, path.join(repo, "board.html"));
   const html = fs.readFileSync(out, "utf8");
-  assert.deepEqual(bytes(path.join(repo, ".kondo")), before);
+  assert.deepEqual(bytes(path.join(repo, ".decizo")), before);
   assert.ok(html.includes(`data:image/png;base64,${PNG.toString("base64")}`));
   assert.ok(html.includes("connect-src") === false && html.includes("img-src data:"));
-  assert.ok(html.includes(".kondo/cards/written/refs/p.html"));
+  assert.ok(html.includes(".decizo/cards/written/refs/p.html"));
   writeBoard(repo, out);
   fs.writeFileSync(path.join(repo, "mine.html"), "<p>mine</p>");
   assert.throws(() => writeBoard(repo, path.join(repo, "mine.html")), /not a board/);
   assert.throws(() => writeBoard(repo, path.join(repo, "x.txt")), /\.html/);
 });
 
-test("only files of .kondo open, and never through a link or a hidden folder", (t_) => {
+test("only files of .decizo open, and never through a link or a hidden folder", (t_) => {
   const repo = full(t_);
   const base = paths(repo).base;
   fs.mkdirSync(paths(repo).cache, { recursive: true });
@@ -199,7 +199,7 @@ async function live(t_, repo) {
     req.on("error", no);
     req.end(body);
   });
-  const good = { "Content-Type": "application/json", "X-Kondo-Token": s.token, Origin: `http://127.0.0.1:${port}`, "Sec-Fetch-Site": "same-origin" };
+  const good = { "Content-Type": "application/json", "X-Decizo-Token": s.token, Origin: `http://127.0.0.1:${port}`, "Sec-Fetch-Site": "same-origin" };
   return { ...s, port, send, good, act: (action, fields) => send("POST", "/api/act", { headers: good, body: JSON.stringify({ action, ...fields }) }) };
 }
 
@@ -216,7 +216,7 @@ test("the server answers only this computer, this page and valid requests", asyn
   const body = JSON.stringify({ action: "resume", id: "paused" });
   const without = (key) => Object.fromEntries(Object.entries(s.good).filter(([k]) => k !== key));
   for (const [headers, status] of [
-    [without("X-Kondo-Token"), 403], [{ ...s.good, "X-Kondo-Token": "0".repeat(64) }, 403], [{ ...s.good, "X-Kondo-Token": "é".repeat(64) }, 403],
+    [without("X-Decizo-Token"), 403], [{ ...s.good, "X-Decizo-Token": "0".repeat(64) }, 403], [{ ...s.good, "X-Decizo-Token": "é".repeat(64) }, 403],
     [{ ...s.good, Origin: "http://evil.example" }, 403], [{ ...s.good, Origin: "null" }, 403], [{ ...s.good, "Sec-Fetch-Site": "cross-site" }, 403], [{ ...s.good, "Sec-Fetch-Site": "same-site" }, 403],
     [{ ...s.good, "Content-Type": "text/plain" }, 415], [{ ...s.good, Host: "evil.example" }, 403],
   ]) assert.equal((await s.send("POST", "/api/act", { headers, body })).status, status);
@@ -325,7 +325,7 @@ test("a click made for one stage does nothing in another", async (t_) => {
   assert.deepEqual(bytes(paths(repo).cards), before);
 });
 
-test("a document that is a link out of .kondo/ is not read, and check says so", async (t_) => {
+test("a document that is a link out of .decizo/ is not read, and check says so", async (t_) => {
   const repo = full(t_);
   const secret = path.join(repo, "secret.txt");
   fs.writeFileSync(secret, "SECRET words\n");
@@ -359,7 +359,7 @@ test("a page that does not know the secret address finds nothing", async (t_) =>
     assert.ok(!r.text.includes(s.token) && !r.text.includes(s.home) && !r.text.includes("written"), u);
   }
   assert.equal((await s.send("POST", "!/api/act", { headers: s.good, body: "{}" })).status, 403);
-  // A page of .kondo/ sees its own address, and it must not lead to the board.
+  // A page of .decizo/ sees its own address, and it must not lead to the board.
   assert.notEqual(s.home, s.files);
   assert.equal((await s.send("GET", "/files/cards/written/refs/a.png")).status, 200);
 });

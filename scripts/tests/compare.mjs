@@ -1,5 +1,5 @@
 // Compares how two versions read the same project. Reads only.
-//   node scripts/tests/compare.mjs --old <folder of kondo 2.x> <repo> [<repo> ...]
+//   node scripts/tests/compare.mjs --old <folder of decizo 2.x> <repo> [<repo> ...]
 //   node scripts/tests/compare.mjs --old <folder> --golden <repo>    prints the old reading as JSON
 import path from "node:path";
 import { pathToFileURL } from "node:url";

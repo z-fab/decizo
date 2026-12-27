@@ -1,4 +1,14 @@
-# kondo plugin changelog
+# Decizo plugin changelog
+
+## 4.0.0
+
+**kondo is now called Decizo.** The plugin, the skill, the command, the board and the repository have the new name. Nothing else changes.
+
+**To move**
+
+1. Install `decizo` and remove `kondo`.
+2. In each project, rename `.kondo/` to `.decizo/`. The older folder is not read: until you rename it, the project looks like one without a record. Do not run `decizo init` before that.
+3. In `AGENTS.md` or `CLAUDE.md`, change `kondo` to `decizo`, the `<!-- kondo -->` mark included.
 
 ## 3.5.0
 

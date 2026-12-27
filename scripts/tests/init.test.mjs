@@ -10,8 +10,8 @@ import { bytes, commit, gitIn, putCard, tempRepo } from "./helpers.mjs";
 
 function fresh(t, options) {
   const repo = tempRepo(t, options);
-  fs.rmSync(path.join(repo, ".kondo"), { recursive: true });
-  if (options?.git) commit(repo, "no kondo");
+  fs.rmSync(path.join(repo, ".decizo"), { recursive: true });
+  if (options?.git) commit(repo, "no decizo");
   return repo;
 }
 async function run(repo, ...args) {
@@ -46,14 +46,14 @@ test("the Git choice needs the words of the user, and only yes or no", (t) => {
   assert.deepEqual(fs.readdirSync(repo), []);
 });
 
-test("a repository whose AGENTS.md mentions kondo gets a warning before a second record", (t) => {
+test("a repository whose AGENTS.md mentions decizo gets a warning before a second record", (t) => {
   const repo = fresh(t);
   assert.deepEqual(init(repo).warnings, []);
-  fs.writeFileSync(path.join(repo, "AGENTS.md"), "<!-- kondo -->\n## kondo\n<!-- /kondo -->\n");
+  fs.writeFileSync(path.join(repo, "AGENTS.md"), "<!-- decizo -->\n## decizo\n<!-- /decizo -->\n");
   assert.match(init(repo).warnings[0], /another copy/);
 });
 
-test("out of Git: nothing of .kondo/ shows, and the .gitignore of the project stays", (t) => {
+test("out of Git: nothing of .decizo/ shows, and the .gitignore of the project stays", (t) => {
   const repo = fresh(t, { git: true });
   fs.writeFileSync(path.join(repo, ".gitignore"), "dist/\n");
   commit(repo);
@@ -64,15 +64,15 @@ test("out of Git: nothing of .kondo/ shows, and the .gitignore of the project st
   assert.equal(read(repo, ".gitignore"), "dist/\n");
   assert.match(read(repo, "AGENTS.md"), /fora do Git/);
   assert.ok(!read(repo, "AGENTS.md").includes(SAID.userSaid));
-  assert.match(read(repo, ".kondo/config"), /^lang: pt\ngit: no # said: "keep it # out"\nwip\.building: 2\nwip\.review: 3\nstale\.days: 14\n$/);
+  assert.match(read(repo, ".decizo/config"), /^lang: pt\ngit: no # said: "keep it # out"\nwip\.building: 2\nwip\.review: 3\nstale\.days: 14\n$/);
   assert.deepEqual(readConfig(repo), { lang: "pt", git: "no", building: 2, review: 3, staleDays: 14 });
 });
 
 test("in Git: only the cache is ignored", (t) => {
   const repo = fresh(t, { git: true });
   init(repo, { lang: "en", git: "yes", userSaid: "yes" });
-  assert.equal(read(repo, ".kondo/.gitignore"), ".cache/\n");
-  assert.match(status(repo), /\?\? \.kondo\/config/);
+  assert.equal(read(repo, ".decizo/.gitignore"), ".cache/\n");
+  assert.match(status(repo), /\?\? \.decizo\/config/);
   assert.ok(!read(repo, "AGENTS.md").includes("out of Git"));
 });
 
@@ -80,37 +80,37 @@ test("changing the choice both ways keeps cards, limits and the user's lines", (
   const repo = fresh(t, { git: true });
   init(repo, { lang: "en", git: "yes", userSaid: "yes" });
   putCard(repo, "a");
-  fs.writeFileSync(path.join(repo, ".kondo/.gitignore"), ".cache/\n*.tmp\n");
-  fs.writeFileSync(path.join(repo, ".kondo/config"), read(repo, ".kondo/config").replace("wip.building: 2", "wip.building: 5 # busy"));
-  const before = bytes(path.join(repo, ".kondo"));
+  fs.writeFileSync(path.join(repo, ".decizo/.gitignore"), ".cache/\n*.tmp\n");
+  fs.writeFileSync(path.join(repo, ".decizo/config"), read(repo, ".decizo/config").replace("wip.building: 2", "wip.building: 5 # busy"));
+  const before = bytes(path.join(repo, ".decizo"));
   init(repo, { git: "no", ...SAID });
   assert.equal(status(repo), "?? AGENTS.md");
   assert.equal(readConfig(repo).building, 5);
   init(repo, { git: "yes", userSaid: "yes" });
-  assert.deepEqual(bytes(path.join(repo, ".kondo")), before);
+  assert.deepEqual(bytes(path.join(repo, ".decizo")), before);
 });
 
 test("a folder Git already follows gets a warning, and the index is not touched", (t) => {
   const repo = fresh(t, { git: true });
   init(repo, { lang: "en", git: "yes", userSaid: "yes" });
-  commit(repo, "kondo");
+  commit(repo, "decizo");
   const index = gitIn(repo, "ls-files", "-s");
-  assert.match(init(repo, { git: "no", ...SAID }).warnings[0], /git rm -r --cached \.kondo/);
+  assert.match(init(repo, { git: "no", ...SAID }).warnings[0], /git rm -r --cached \.decizo/);
   assert.equal(gitIn(repo, "ls-files", "-s"), index);
 });
 
-test("a project that already has .kondo/ is not asked and keeps its config", (t) => {
+test("a project that already has .decizo/ is not asked and keeps its config", (t) => {
   const repo = tempRepo(t, { git: true });
-  fs.writeFileSync(path.join(repo, ".kondo/config"), "# mine\nlang: pt\nwip.review: 7\n");
+  fs.writeFileSync(path.join(repo, ".decizo/config"), "# mine\nlang: pt\nwip.review: 7\n");
   const out = init(repo);
   assert.equal(out.created, false);
   assert.equal(out.questions, undefined);
-  assert.equal(read(repo, ".kondo/config"), "# mine\nlang: pt\nwip.review: 7\n");
-  assert.equal(read(repo, ".kondo/.gitignore"), ".cache/\n");
+  assert.equal(read(repo, ".decizo/config"), "# mine\nlang: pt\nwip.review: 7\n");
+  assert.equal(read(repo, ".decizo/.gitignore"), ".cache/\n");
 });
 
 for (const git of [true, false]) {
-  test(`a card goes from idea to done with .kondo/ out of Git, ${git ? "in" : "without"} a Git repository`, async (t) => {
+  test(`a card goes from idea to done with .decizo/ out of Git, ${git ? "in" : "without"} a Git repository`, async (t) => {
     const repo = fresh(t, { git });
     const ok = async (...args) => {
       const r = await run(repo, ...args);
@@ -121,7 +121,7 @@ for (const git of [true, false]) {
     await ok("init", "--lang", "en", "--git", "no", ...said);
     await ok("new", "a", "--title", "A", "--summary", "One");
     await ok("move", "a", "shaping");
-    const dir = path.join(repo, ".kondo/cards/a");
+    const dir = path.join(repo, ".decizo/cards/a");
     fs.writeFileSync(path.join(dir, "design.md"), "A page that opens.\n\n## Out of scope\n- Payments\n");
     fs.writeFileSync(path.join(dir, "plan.md"), "---\nplan_seq: 0\n---\n## Goal\nIt opens.\n## Tasks\n- [ ] Do it\n## Tests\n- [ ] It opens\n## Try it\n1. Open it\n");
     await ok("move", "a", "building", ...said);
@@ -137,6 +137,6 @@ for (const git of [true, false]) {
     await ok("move", "a", "done", "--delivery", String(delivery), ...said);
     await ok("check");
     await ok("board", "--out", path.join(repo, "board.html"));
-    if (git) assert.ok(!status(repo).includes(".kondo"));
+    if (git) assert.ok(!status(repo).includes(".decizo"));
   });
 }

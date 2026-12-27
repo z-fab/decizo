@@ -32,13 +32,13 @@ It is the specification of the implementation: an agent that did not see the con
 | `## Tasks` | Each one ends in something that can be tested alone | always |
 | `## Tests` | What must hold, one per line, and the cases that usually break: empty, twice, too large, without permission, old data. For work without code, `## How to check` instead, and why there is no automated test | always |
 | `## Screens` | One line for each screen to compare with the prototype | when there is a prototype |
-| `## Try it` | Steps for the user, in plain words | always; kondo only asks for it at the delivery |
+| `## Try it` | Steps for the user, in plain words | always; decizo only asks for it at the delivery |
 
 - Below a task, an indented line may name its files and the test that proves it.
 - No finished code: it gets old and hides the reason. A signature or a short format is enough.
 - No vague line: "handle errors", "add tests" and "adjust as needed" leave the decision to whoever builds. Say which error, which test, which value.
 - The size follows the card. A small one has a goal, two tasks, two tests and the steps to try.
-- Before `kondo check`, read the Design again, part by part: each one has a task and a test, and no task goes beyond the Design. kondo checks the form. Whether the Plan is good is up to you.
+- Before `decizo check`, read the Design again, part by part: each one has a task and a test, and no task goes beyond the Design. decizo checks the form. Whether the Plan is good is up to you.
 - Found a doubt that changes the Design? Stop and ask. The Plan waits.
 
 ## Example

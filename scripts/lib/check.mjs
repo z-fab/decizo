@@ -1,4 +1,4 @@
-// kondo check: one card (what it still needs for its next stage) or the whole project (what is wrong).
+// decizo check: one card (what it still needs for its next stage) or the whole project (what is wrong).
 import path from "node:path";
 import { astray, STAGES, readCard, readCards, relative, scan } from "./store.mjs";
 import { memoryOf, questionsOf, readWitness, tampered } from "./memory.mjs";
@@ -14,13 +14,13 @@ function integrity(repo, view, { heads, witness, known, areas }) {
   if (!STAGES.includes(card.status)) add("error", "stage", `unknown stage "${card.status}"`);
   if (card.doc.data.id && card.doc.data.id !== card.id) add("error", "id", `the file says its id is "${card.doc.data.id}"`);
   for (const other of [...card.follows, ...card.related]) if (!known.has(other)) add("error", "link", `it is linked to "${other}", which does not exist`);
-  for (const slug of card.areas) if (!areas.has(slug)) add("warning", "area", `the area "${slug}" is not in .kondo/areas.md`);
+  for (const slug of card.areas) if (!areas.has(slug)) add("warning", "area", `the area "${slug}" is not in .decizo/areas.md`);
   // Lines are compared with the last commit: without one, or without the witness of this computer, there
   // is nothing to say about who wrote them.
   const before = heads.get(relative(repo, card.files.card)) ?? null;
   if (witness.exists && heads.size) {
     for (const line of tampered(card, before, witness.of(card.id))) {
-      add("error", "written_by_hand", `a line of ${line.section} was not written by kondo: "${line.text.slice(0, 100)}"`);
+      add("error", "written_by_hand", `a line of ${line.section} was not written by decizo: "${line.text.slice(0, 100)}"`);
     }
   }
   if (!["done", "archived"].includes(card.status)) for (const use of badUses(repo, view.design.uses)) add("warning", "uses", `the Design uses a part of the Project that does not exist: ${use}`);
@@ -42,7 +42,7 @@ function context(repo, cards, { all = false } = {}) {
   const used = new Set(cards.flatMap((c) => c.areas));
   const missing = [...areas.values()].filter((a) => (all || used.has(a.slug)) && needsDefinition(a)).map((a) => a.slug);
   return {
-    areas, warnings: missing.length ? [{ level: "warning", code: "area_undefined", message: `areas with no goal written: ${missing.join(", ")}. Define each one with the user when you work on it, or add "| grouping" to its line in .kondo/areas.md` }] : [],
+    areas, warnings: missing.length ? [{ level: "warning", code: "area_undefined", message: `areas with no goal written: ${missing.join(", ")}. Define each one with the user when you work on it, or add "| grouping" to its line in .decizo/areas.md` }] : [],
     heads: atHead(repo, cards.map((c) => relative(repo, c.files.card))),
     witness: readWitness(repo), known: new Set(scan(repo).cards.map((c) => c.id)),
   };
@@ -70,7 +70,7 @@ export function checkAll(repo) {
     const view = load(repo, card);
     for (const entry of integrity(repo, view, ctx)) out.push({ id: card.id, ...entry });
     const right = rightStage(view);
-    if (right) out.push({ id: card.id, level: "warning", code: "stage", message: `it should be in ${right.to} (${right.short}): kondo check ${card.id}` });
+    if (right) out.push({ id: card.id, level: "warning", code: "stage", message: `it should be in ${right.to} (${right.short}): decizo check ${card.id}` });
     if (card.status === "building" && !card.hold) for (const m of inStep(view)) out.push({ id: card.id, level: "warning", ...m });
     for (const e of [...memoryOf(card), ...questionsOf(card)]) {
       if (!e.id) continue;
@@ -78,7 +78,7 @@ export function checkAll(repo) {
       owners.set(e.id, card.id);
     }
   }
-  for (const c of scan(repo).cards) for (const name of ["design.md", "plan.md"]) if (astray(path.join(c.dir, name))) out.push({ id: c.id, level: "error", code: "outside", message: `${relative(repo, path.join(c.dir, name))} is a link to a file outside .kondo/, and is not read` });
+  for (const c of scan(repo).cards) for (const name of ["design.md", "plan.md"]) if (astray(path.join(c.dir, name))) out.push({ id: c.id, level: "error", code: "outside", message: `${relative(repo, path.join(c.dir, name))} is a link to a file outside .decizo/, and is not read` });
   for (const folder of scan(repo).strays) out.push({ id: "", level: "warning", code: "stray", message: `${relative(repo, folder)} is not a card (it has no ${path.basename(folder)}.md)` });
   return { cards: cards.length, errors: out.filter((e) => e.level === "error"), warnings: out.filter((e) => e.level === "warning"), ok: !out.some((e) => e.level === "error") };
 }

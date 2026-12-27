@@ -1,9 +1,9 @@
-# The format of `.kondo/`
+# The format of `.decizo/`
 
-Plain Markdown, versioned in Git unless the user chose otherwise. `kondo` writes the card files; you and the user edit the rest.
+Plain Markdown, versioned in Git unless the user chose otherwise. `decizo` writes the card files; you and the user edit the rest.
 
 ```text
-.kondo/
+.decizo/
 ├── README.md            what is here, for any agent (written by init)
 ├── config               the preferences of this project
 ├── areas.md             the areas, one per line
@@ -29,14 +29,14 @@ One `key: value` per line. `#` starts a comment. The user can change it at any t
 | Key | Meaning | Default |
 |---|---|---|
 | `lang` | language of the cards | `en` |
-| `git` | whether `.kondo/` goes in Git: `yes` or `no` | `yes` |
+| `git` | whether `.decizo/` goes in Git: `yes` or `no` | `yes` |
 | `wip.building` | cards in building before a notice | 2 |
 | `wip.review` | deliveries in review before a notice | 3 |
 | `stale.days` | days without change before a card counts as stopped | 14 |
 
-`kondo init` asks for `lang` and `git` in a new project and writes the rest with the defaults. A project without `git` is in Git, and nobody is asked.
+`decizo init` asks for `lang` and `git` in a new project and writes the rest with the defaults. A project without `git` is in Git, and nobody is asked.
 
-To change `git` later, use `kondo init --git <yes|no> --user-said "..."` and not the file: the command also makes Git ignore the folder, or stop ignoring it. If Git already follows `.kondo/`, it says what is left to do, which needs the user's ok. What was already pushed stays in the history.
+To change `git` later, use `decizo init --git <yes|no> --user-said "..."` and not the file: the command also makes Git ignore the folder, or stop ignoring it. If Git already follows `.decizo/`, it says what is left to do, which needs the user's ok. What was already pushed stays in the history.
 
 ## The card (`<id>.md`)
 
@@ -76,11 +76,11 @@ seq: 1
 - A replaced line stays, struck, and points to the new one: `- ~~2027-01-04: ... ^d5c6~~ → ^e9f0`.
 - Limits: question 300 characters, answer option 120, decision 500, note 400, reason 300.
 - `area` takes one area or a list, `area: [site, app]`. The first is the main one: it gives the color and the icon.
-- Fields kondo adds: `hold` and `resume_when` (paused), `rank` (place in the queue), `design_ok` (the text of the Design from which the user let the Plan be written, or the work start), `delivery`, `delivery_id`, `checkout_hash`, `checkout_paths` and `checkout_marks` (the files of a delivery without a commit), `approved`.
+- Fields decizo adds: `hold` and `resume_when` (paused), `rank` (place in the queue), `design_ok` (the text of the Design from which the user let the Plan be written, or the work start), `delivery`, `delivery_id`, `checkout_hash`, `checkout_paths` and `checkout_marks` (the files of a delivery without a commit), `approved`.
 
 ## The Design (`design.md`)
 
-How to write it: [writing.md](writing.md). Free text, in the language of the project. kondo looks at three things: the decisions it cites (`^d5c6`), links and images that exist, and these headings, in English or Portuguese:
+How to write it: [writing.md](writing.md). Free text, in the language of the project. decizo looks at three things: the decisions it cites (`^d5c6`), links and images that exist, and these headings, in English or Portuguese:
 
 | Heading | Also accepted |
 |---|---|
@@ -124,7 +124,7 @@ One address for each chapter; progress stays in the browser.
 1. Open any chapter in a private window
 ```
 
-- **Other sections** (`Files`, `Interfaces`, `Limits`) are free text: kondo does not ask for them. When to use each one: [writing.md](writing.md).
+- **Other sections** (`Files`, `Interfaces`, `Limits`) are free text: decizo does not ask for them. When to use each one: [writing.md](writing.md).
 - **`plan_seq`** is the number of the last decision the Plan takes into account. `check` says when it is behind.
 - **Tasks:** `[ ]` to do, `[/]` doing, `[x]` done; dropped ones carry the reason.
 - **Checks** are the lines of `Tests`, `Screens` and `How to check`. A proof is `— evidence: <command or what was done> → <result>`. A failure is `— failed: <what happened>`. Unchecked means not verified. Each line needs its own words.
@@ -150,9 +150,9 @@ Curious adults, on a phone.
 - [Architecture](architecture.md) — read when: creating a module, a file or an integration
 ```
 
-Goal, audience and guidelines change with `kondo project ...` and the words of the user. A section is a file you write; it may have its own `## Guidelines`. Sections say what is and what the rules are; progress stays in the cards. Keep the index to one page.
+Goal, audience and guidelines change with `decizo project ...` and the words of the user. A section is a file you write; it may have its own `## Guidelines`. Sections say what is and what the rules are; progress stays in the cards. Keep the index to one page.
 
-A project of kondo 2.x has `overview.md`, `rules.md`, `practices.md`, `glossary.md`, `architecture.md` and `personas.md` instead. They are read as they are, and `index.md` is written at the first change.
+A project of decizo 2.x has `overview.md`, `rules.md`, `practices.md`, `glossary.md`, `architecture.md` and `personas.md` instead. They are read as they are, and `index.md` is written at the first change.
 
 ## Areas and configuration
 
@@ -181,6 +181,6 @@ stale.days: 14
 
 ## What `check` finds
 
-`kondo check <id>` gives what the card needs for its next stage. It also puts the card where it belongs: in ready when the user let the Plan be written, the Design is still that text, both documents are complete and no question is open; back in shaping when one of these is no longer true. `--dry-run` only says it. A paused card does not enter ready. `kondo check` looks at the whole project, writes nothing and ends with an error code when something is wrong: a card that does not match its folder, a delivery that does not exist, a link between cards that leads nowhere or goes in a circle, a decision or an approval that no command wrote, a delivery changed after the approval, an id used twice, a document that is a link to somewhere outside `.kondo/`.
+`decizo check <id>` gives what the card needs for its next stage. It also puts the card where it belongs: in ready when the user let the Plan be written, the Design is still that text, both documents are complete and no question is open; back in shaping when one of these is no longer true. `--dry-run` only says it. A paused card does not enter ready. `decizo check` looks at the whole project, writes nothing and ends with an error code when something is wrong: a card that does not match its folder, a delivery that does not exist, a link between cards that leads nowhere or goes in a circle, a decision or an approval that no command wrote, a delivery changed after the approval, an id used twice, a document that is a link to somewhere outside `.decizo/`.
 
 A record written on another computer has no local proof of who wrote it; `check` does not treat that as an error once it is in Git.

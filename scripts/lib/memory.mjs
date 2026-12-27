@@ -246,13 +246,13 @@ export function recall(repo, query, { all = false, limit = 20 } = {}) {
   const exact = String(query || "").trim().match(/^\^([a-z0-9]{4})$/)?.[1];
   const every = [...new Set(tokens(query))];
   const terms = every.filter((t) => !COMMON.has(t)).length ? every.filter((t) => !COMMON.has(t)) : every;
-  if (!terms.length) fail('Pass a subject, e.g. kondo recall "login".');
+  if (!terms.length) fail('Pass a subject, e.g. decizo recall "login".');
   const cards = readCards(repo, { merged: true });
   const old = parseDoc(readText(paths(repo).inbox) || "");
   const quiet = fences(old.lines);
   const inbox = old.lines.flatMap((l, i) => (!quiet[i] && /^\s*[-*]\s+\S/.test(l) ? [parseMemory(l.replace(/^\s*[-*]\s+/, ""))] : []));
   const groups = [...cards.map((c) => ({ id: c.id, title: c.title, stage: c.stage, summary: c.summary, entries: memoryOf(c), questions: openQuestions(c) })),
-    { id: "", title: "Inbox (older kondo)", stage: "", summary: "", entries: inbox, questions: [] }]
+    { id: "", title: "Inbox (older decizo)", stage: "", summary: "", entries: inbox, questions: [] }]
     .map(({ entries, questions, ...g }) => {
       const score = (e) => (exact ? Number(e.id === exact) : hits(terms, `${e.question || ""} ${e.text} ${e.why || ""}`));
       const lines = [...entries, ...questions.map((q) => ({ ...q, kind: "question", date: "" }))]
@@ -266,7 +266,7 @@ export function recall(repo, query, { all = false, limit = 20 } = {}) {
 }
 
 // Decisions, notes and Log lines added since `before` (the card text in git HEAD) that carry the user's
-// name and were not written by kondo. A detection, not a guarantee: whoever can edit the file can also
+// name and were not written by decizo. A detection, not a guarantee: whoever can edit the file can also
 // edit the witness.
 export function tampered(card, before, witness) {
   const known = new Set(before === null ? [] : [...["decisions", "notes", "log"].flatMap((k) => bullets(parseDoc(before), k, CARD.aliases).map((b) => b.text))]);

@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/kondo-hook.mjs\" session-start",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/decizo-hook.mjs\" session-start",
             "timeout": 5
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/kondo-hook.mjs\" pre-tool-use",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/decizo-hook.mjs\" pre-tool-use",
             "timeout": 5
           }
         ]

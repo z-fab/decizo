@@ -129,7 +129,7 @@ function handlers(links, card) {
       const link = own(links, name);
       const src = link?.kind === "image" ? picture(link) : "";
       if (src) return button(`<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy">`, "image", { v: src, cls: "shot", "aria-label": t("Open the image: {name}", { name: alt || name }), "data-title": alt || link.path });
-      const why = !link || link.kind === "missing" ? t("This image does not exist: {path}", { path: link?.path || name }) : link.kind === "image" ? t("This image is too large for a copy: {path}", { path: link.path }) : t("This image is outside .kondo/: {path}", { path: link.path });
+      const why = !link || link.kind === "missing" ? t("This image does not exist: {path}", { path: link?.path || name }) : link.kind === "image" ? t("This image is too large for a copy: {path}", { path: link.path }) : t("This image is outside .decizo/: {path}", { path: link.path });
       return `<span class="gone">${esc(why)}</span>`;
     },
     link: (name, html) => {

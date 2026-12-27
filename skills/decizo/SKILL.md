@@ -1,33 +1,33 @@
 ---
-name: kondo
+name: decizo
 description: >
-  Keeps the state of a product inside its repository (.kondo/): ideas, what is being defined, the approved queue, what is being built, what waits for the user's approval, their decisions in their own words, and a Design and a Plan for each card, with a local board. Use when the user asks where the product stands, what is left to decide, what comes next or what they have to approve; wants to note an idea, a decision or a design; resumes work from another session; starts or delivers work in a repository that has .kondo/; or asks for the board. Not for the small steps of one session, which stay in the agent's own task list.
+  Keeps the state of a product inside its repository (.decizo/): ideas, what is being defined, the approved queue, what is being built, what waits for the user's approval, their decisions in their own words, and a Design and a Plan for each card, with a local board. Use when the user asks where the product stands, what is left to decide, what comes next or what they have to approve; wants to note an idea, a decision or a design; resumes work from another session; starts or delivers work in a repository that has .decizo/; or asks for the board. Not for the small steps of one session, which stay in the agent's own task list.
 ---
 
-# kondo
+# decizo
 
-The user decides in the chat and reads on the board. You keep the record, by commands and by editing two files. Speak the user's language; write cards in the language of the project (`lang` in `.kondo/config`).
+The user decides in the chat and reads on the board. You keep the record, by commands and by editing two files. Speak the user's language; write cards in the language of the project (`lang` in `.decizo/config`).
 
-Run `kondo <command>`. Without that shortcut, use `node <plugin>/scripts/kondo.mjs`, where `<plugin>` is two folders above this file. Add `--repo <folder>` when outside the repository. `kondo <command> --help` shows the options.
+Run `decizo <command>`. Without that shortcut, use `node <plugin>/scripts/decizo.mjs`, where `<plugin>` is two folders above this file. Add `--repo <folder>` when outside the repository. `decizo <command> --help` shows the options.
 
 ## The rules that matter
 
 1. **Decisions and approvals belong to the user.** `--user-said "..."` carries their literal words. Never invent, translate, shorten or paraphrase them; never decide in their place, and never click the board for them. What you observe or suggest is a note.
-2. **Before working on a card**, run `kondo brief <id>`. Before a new idea or question, run `kondo recall "<subject>"`: it may be decided already.
+2. **Before working on a card**, run `decizo brief <id>`. Before a new idea or question, run `decizo recall "<subject>"`: it may be decided already.
 3. **Record when it happens**, without asking permission to record: a decision when the user makes it, a task when it is finished.
-4. **Never edit `cards/<id>/<id>.md` by hand.** You do edit `design.md` and `plan.md` next to it, and then run `kondo check <id>`.
+4. **Never edit `cards/<id>/<id>.md` by hand.** You do edit `design.md` and `plan.md` next to it, and then run `decizo check <id>`.
 5. **A refusal is information.** Fix what it lists. Do not look for a way around it.
 
 ## Starting a session
 
-- The user came with a task: read `kondo status` and the card in silence. Speak only of what touches the task.
+- The user came with a task: read `decizo status` and the card in silence. Speak only of what touches the task.
 - The user came without one: say in a few lines what waits for them, what is going on and what is next. At most three questions.
-- `kondo status --seen` lists what the user did on the board and marks it as read.
-- No `.kondo/` and the work is about a product: offer to start it. `kondo init` gives two questions, the language and whether `.kondo/` goes in Git, with what to explain. Find out if the repository is public, ask, and only then create it.
+- `decizo status --seen` lists what the user did on the board and marks it as read.
+- No `.decizo/` and the work is about a product: offer to start it. `decizo init` gives two questions, the language and whether `.decizo/` goes in Git, with what to explain. Find out if the repository is public, ask, and only then create it.
 
 ## What becomes a card
 
-A card is for what needs a choice of the user, changes what people see in the product, or is left for later. An adjustment to something with an open card is a task of that card. A loose fix is only a commit. A new request about a finished card is a new card: `kondo new <id> ... --follows <old>`.
+A card is for what needs a choice of the user, changes what people see in the product, or is left for later. An adjustment to something with an open card is a task of that card. A loose fix is only a commit. A new request about a finished card is a new card: `decizo new <id> ... --follows <old>`.
 
 Before `new`, even when the user says "note this idea", look at the cards and decisions, by meaning, and choose:
 
@@ -70,7 +70,7 @@ More in `../../references/shaping.md`.
 
 Read `../../references/writing.md` before writing either one.
 
-**The Design is for the user,** in short, plain words: the problem and the result, how it works, what they decided apart from what you chose, `## Out of scope`. Cite each decision by its id (`^ab12`): that is how kondo knows the Design covers it. Rewrite it in place.
+**The Design is for the user,** in short, plain words: the problem and the result, how it works, what they decided apart from what you chose, `## Out of scope`. Cite each decision by its id (`^ab12`): that is how decizo knows the Design covers it. Rewrite it in place.
 
 **The Plan is for the agent:** another one could build from it without asking. Real files, exact limits, testable tasks, the cases that usually break. No finished code, no vague line. A small card has a short Plan.
 
@@ -99,7 +99,7 @@ plan_seq: 4
 
 ## The Project
 
-What holds for every card is in `.kondo/project/`. `brief` brings its goal and guidelines, and those of the areas of the card. Read only the sections whose "read when" matches your work: `kondo project <section> "<heading>"`. Link in the Design the sections you used.
+What holds for every card is in `.decizo/project/`. `brief` brings its goal and guidelines, and those of the areas of the card. Read only the sections whose "read when" matches your work: `decizo project <section> "<heading>"`. Link in the Design the sections you used.
 
 - The user says something holds for everything: `project --guideline "..." --user-said "..."`.
 - You see the need for a new section: propose it. If they agree, `project --new-section <slug> --title "..." --when "..." --user-said "..."`, then write the file.
@@ -114,8 +114,8 @@ What holds for every card is in `.kondo/project/`. `brief` brings its goal and g
 | Caring for a card | `new` `set` `ask` `answer` `note` `move` |
 | Checking and seeing | `check` `board` |
 
-`kondo board --open` opens the board for the user. Start it in the background. `board --out <file.html>` writes a copy for reading.
+`decizo board --open` opens the board for the user. Start it in the background. `board --out <file.html>` writes a copy for reading.
 
 ## Ending a session
 
-Tasks are marked, `next` is true, nothing finished is left in building, and `kondo check` has no error. `.kondo/` goes in the commits of the project, unless `.kondo/config` says `git: no`: then never add it by force. Tell the user what waits for them.
+Tasks are marked, `next` is true, nothing finished is left in building, and `decizo check` has no error. `.decizo/` goes in the commits of the project, unless `.decizo/config` says `git: no`: then never add it by force. Tell the user what waits for them.

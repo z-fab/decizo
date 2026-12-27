@@ -29,7 +29,7 @@ export function complete(view, byUser = false) {
   const out = definition(view);
   if ((byUser && !card.doc.data.design_ok) || released(card, design) || designGaps(view).length) return out;
   const why = card.doc.data.design_ok ? "the Design changed after the user let the Plan be written" : "the user has not said yet that the Plan can be written from this Design";
-  return [...out, need("not_released", `${why}: sum up the Design, ask, and record the answer with kondo set ${card.id} --design-ok --user-said "..."`)];
+  return [...out, need("not_released", `${why}: sum up the Design, ask, and record the answer with decizo set ${card.id} --design-ok --user-said "..."`)];
 }
 
 // Everything a definition needs, all at once.
@@ -60,7 +60,7 @@ export function inStep({ card, design, plan }) {
   if (!plan.exists) out.push(need("no_plan", "there is no Plan (plan.md)"));
   else {
     if (planBehind(card, plan)) out.push(need("plan_behind", `the Plan says it follows the decisions up to ${plan.seq || "none"} (plan_seq), and the last one is ${lastDecision(card)}: review it and update plan_seq`));
-    if (plan.issues.length) out.push(need("plan_format", `the Plan has ${plan.issues.length} line(s) kondo cannot read: ${plan.issues.slice(0, 3).join("; ")}`));
+    if (plan.issues.length) out.push(need("plan_format", `the Plan has ${plan.issues.length} line(s) decizo cannot read: ${plan.issues.slice(0, 3).join("; ")}`));
   }
   return out;
 }
@@ -91,10 +91,10 @@ function approval({ repo, card, plan, input, files }) {
   const now = deliveryOf(repo, card, plan, { checkFiles: files !== false });
   const out = [];
   // An unread Plan has no pending item, and that is not the same as nothing pending.
-  if (astray(card.files.plan)) out.push(need("plan_outside", "the Plan is a link to a file outside .kondo/ and cannot be read"));
+  if (astray(card.files.plan)) out.push(need("plan_outside", "the Plan is a link to a file outside .decizo/ and cannot be read"));
   else if (!plan.exists) out.push(need("no_plan", "there is no Plan (plan.md), so nobody can say what has no proof: write it and deliver again"));
   if (!card.delivery) out.push(need("no_delivery", "the card has no delivery to approve: return it to building and deliver it"));
-  if (now.changed) out.push(need("delivery_changed", `${now.changed} after the delivery ${now.id}: deliver it again (kondo move ${card.id} review --ref ...) and ask the user for a new approval`));
+  if (now.changed) out.push(need("delivery_changed", `${now.changed} after the delivery ${now.id}: deliver it again (decizo move ${card.id} review --ref ...) and ask the user for a new approval`));
   const failed = now.pending.filter((p) => p.state === "failed");
   if (failed.length) out.push(need("failed_checks", `${failed.length} check(s) failed: ${some(failed.map((c) => c.text))}`));
   const names = now.pending.map((p) => p.text);
@@ -148,7 +148,7 @@ export const load = (repo, card, read, { files = true } = {}) => ({ repo, card, 
 
 function held(card, to) {
   const out = card.mergedInto ? [need("merged", `it was merged into "${card.mergedInto}"`)] : [];
-  if (card.hold && to !== "archived") out.push(need("paused", `it is paused (${card.hold}): resume it first with kondo set ${card.id} --resume`));
+  if (card.hold && to !== "archived") out.push(need("paused", `it is paused (${card.hold}): resume it first with decizo set ${card.id} --resume`));
   return out;
 }
 
@@ -158,7 +158,7 @@ export function evaluate(view, to, input, actor) {
   const rule = passage(card.status, to);
   if (card.status === to && !rule) return [need("same_stage", `it is already in ${to}`)];
   if (!rule) {
-    return [need("no_passage", card.status === "done" ? "a finished card does not reopen: a new request is a new card that follows it (kondo new <id> --follows " + card.id + ")"
+    return [need("no_passage", card.status === "done" ? "a finished card does not reopen: a new request is a new card that follows it (decizo new <id> --follows " + card.id + ")"
       : `there is no passage from ${card.status} to ${to}; from here it goes to ${nextStages(card.status).join(", ") || "none"}`)];
   }
   const out = held(card, to);

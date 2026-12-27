@@ -1,4 +1,4 @@
-// Files of .kondo/: paths, Markdown documents, cards, configuration and the write transaction.
+// Files of .decizo/: paths, Markdown documents, cards, configuration and the write transaction.
 // Everything that touches the disk goes through here. A document is edited line by line, so a write
 // changes only the lines it targets and an old card keeps every other byte.
 import fs from "node:fs";
@@ -9,15 +9,15 @@ export const STAGES = ["idea", "shaping", "ready", "building", "review", "done",
 export const COLUMNS = STAGES.slice(0, -1);
 export const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 
-export class KondoError extends Error {
+export class DecizoError extends Error {
   constructor(message, details = {}) {
     super(message);
-    this.name = "KondoError";
+    this.name = "DecizoError";
     Object.assign(this, details);
   }
 }
 export const fail = (message, details) => {
-  throw new KondoError(message, details);
+  throw new DecizoError(message, details);
 };
 
 export const oneLine = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
@@ -36,7 +36,7 @@ export const sha = (text, size = 16) => crypto.createHash("sha256").update(text)
 
 export function paths(repo) {
   const root = path.resolve(repo);
-  const base = path.join(root, ".kondo");
+  const base = path.join(root, ".decizo");
   const cache = path.join(base, ".cache");
   return {
     root, base, cache,
@@ -57,7 +57,7 @@ export function paths(repo) {
 export const relative = (repo, abs) => path.relative(path.resolve(repo), abs).split(path.sep).join("/");
 export const initialized = (repo) => fs.existsSync(paths(repo).cards);
 
-// The nearest folder at or above `start` that has .kondo/cards, or "".
+// The nearest folder at or above `start` that has .decizo/cards, or "".
 export function findRoot(start) {
   let dir = path.resolve(start);
   for (;;) {
@@ -69,7 +69,7 @@ export function findRoot(start) {
 }
 
 export function assertReady(repo) {
-  if (!initialized(repo)) fail(`No .kondo/ in ${path.resolve(repo)}. Start with: kondo init`);
+  if (!initialized(repo)) fail(`No .decizo/ in ${path.resolve(repo)}. Start with: decizo init`);
 }
 
 export function assertId(id) {
@@ -103,13 +103,14 @@ export function inside(base, target) {
   return rel === "" || (!rel.startsWith(`..${path.sep}`) && rel !== ".." && !path.isAbsolute(rel));
 }
 
-// A document of .kondo/ that is really somewhere else (a link out, or into a hidden folder) is not read.
-// A path relative to .kondo/ that leaves it ("..", or another disk) or enters a hidden folder.
+// A document of .decizo/ that is really somewhere else (a link out, or into a hidden folder) is not read.
+// A path relative to .decizo/ that leaves it ("..", or another disk) or enters a hidden folder.
 export const leaves = (rel) => path.isAbsolute(rel) || rel.split(path.sep).some((p) => p.startsWith("."));
 export function astray(file) {
-  const at = path.resolve(file).lastIndexOf(`${path.sep}.kondo${path.sep}`);
+  const folder = `${path.sep}.decizo`;
+  const at = path.resolve(file).lastIndexOf(folder + path.sep);
   if (at < 0) return false;
-  const base = path.resolve(file).slice(0, at + 7);
+  const base = path.resolve(file).slice(0, at + folder.length);
   if (leaves(path.relative(base, path.resolve(file)))) return false;
   try {
     return leaves(path.relative(fs.realpathSync.native(base), fs.realpathSync.native(file)));
@@ -163,7 +164,7 @@ function acquire(lock, wait) {
     const stat = fs.lstatSync(file, { throwIfNoEntry: false });
     if (!stat) return null;
     const [, pid, own] = (stat.isFile() ? readText(file) || "" : "").match(/^(\d+)(?: ([0-9a-f]+))?\s*$/) || [];
-    // Without an owner (a lock of an older kondo, cut short): only its age says something.
+    // Without an owner (a lock of an older decizo, cut short): only its age says something.
     return { mark: own || `${stat.ino}-${Math.trunc(stat.mtimeMs)}`, pid: Number(pid || 0), alive: pid ? running(Number(pid)) : Date.now() - stat.mtimeMs < 2000 };
   };
   const clear = (dead) => {
@@ -184,7 +185,7 @@ function acquire(lock, wait) {
       if (link(lock)) return () => readText(lock) === content && fs.rmSync(lock, { force: true });
       const held = read(lock);
       if (held && !held.alive) clear(held);
-      if (Date.now() - started > wait) fail(`Another kondo process (pid ${held?.pid || "?"}) is writing. Try again in a moment.`);
+      if (Date.now() - started > wait) fail(`Another decizo process (pid ${held?.pid || "?"}) is writing. Try again in a moment.`);
       if (held) pause(held.alive ? 25 : 2);
     }
   } finally {
@@ -208,14 +209,14 @@ export function transaction(repo, { dryRun = false, outside = [], wait = 5000 } 
   const p = paths(repo);
   let release = () => {};
   if (!dryRun) {
-    if (!inside(p.base, p.lock)) fail("Refusing to write outside .kondo/: .kondo/.cache is a link to another place.");
+    if (!inside(p.base, p.lock)) fail("Refusing to write outside .decizo/: .decizo/.cache is a link to another place.");
     release = acquire(p.lock, wait);
   }
   try {
     const writes = new Map();
     const appends = new Map();
     const guard = (file) => {
-      if (!inside(p.base, file) && !outside.includes(path.resolve(file))) fail(`Refusing to write outside .kondo/: ${file}`);
+      if (!inside(p.base, file) && !outside.includes(path.resolve(file))) fail(`Refusing to write outside .decizo/: ${file}`);
       return path.resolve(file);
     };
     const tx = {
@@ -425,7 +426,7 @@ function walk(dir, mergedInto, out) {
   }
 }
 
-// Every card folder, those merged into another card by an older kondo included.
+// Every card folder, those merged into another card by an older decizo included.
 export function scan(repo) {
   assertReady(repo);
   const out = { cards: [], strays: [] };
@@ -465,7 +466,7 @@ export function readCard(repo, id, read = readText) {
     areas, area: areas[0] || "", milestone: String(d.milestone || ""),
     delivery: String(d.delivery || ""), next: String(d.next || ""), blocked: String(d.blocked || ""),
     hold: String(d.hold || ""), resumeWhen: String(d.resume_when || ""),
-    // Links an older kondo left waiting for a confirmation are links now.
+    // Links an older decizo left waiting for a confirmation are links now.
     follows: [...new Set([...ids(d.follows), ...pending.filter((m) => m[1] === "follows").map((m) => m[2])])],
     related: [...new Set([...ids(d.related), ...pending.filter((m) => m[1] === "related").map((m) => m[2])])],
     created: String(d.created_at || ""), updated: String(d.updated_at || ""),
@@ -548,7 +549,7 @@ export const needsUser = (what) => `${what} is the user's decision. Pass their l
 
 // --- Configuration and areas ---------------------------------------------------------------------
 
-// One "key: value" per line; "#" starts a comment. `git` is empty when nobody chose: .kondo/ goes in Git.
+// One "key: value" per line; "#" starts a comment. `git` is empty when nobody chose: .decizo/ goes in Git.
 export function readConfig(repo) {
   const config = { lang: "", git: "", building: 2, review: 3, staleDays: 14 };
   for (const raw of (readText(paths(repo).config) || "").split(/\r?\n/)) {
