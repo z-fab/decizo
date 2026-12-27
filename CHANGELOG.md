@@ -1,5 +1,15 @@
 # Decizo plugin changelog
 
+## 4.1.0
+
+The Plan works together with a tool that hands work to another agent, such as Regenza.
+
+- The Plan has the goal, the tasks and what must hold. The details of the part that is handed over stay in the contract of that tool.
+- When you approve the Plan, you already know what goes to another agent, to which model and where. One approval is enough.
+- The proofs that the tool returns go to the tests of the Plan.
+
+Without such a tool, nothing changes.
+
 ## 4.0.0
 
 **kondo is now called Decizo.** The plugin, the skill, the command, the board and the repository have the new name. Nothing else changes.

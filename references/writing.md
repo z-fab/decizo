@@ -39,6 +39,7 @@ It is the specification of the implementation: an agent that did not see the con
 - No vague line: "handle errors", "add tests" and "adjust as needed" leave the decision to whoever builds. Say which error, which test, which value.
 - The size follows the card. A small one has a goal, two tasks, two tests and the steps to try.
 - Before `decizo check`, read the Design again, part by part: each one has a task and a test, and no task goes beyond the Design. decizo checks the form. Whether the Plan is good is up to you.
+- **Work that another agent will do**, with a tool that has its own contract: the Plan keeps the goal, the tasks and what must hold. The commands, the exact paths, the model and the hidden tests go in that contract, and not here. Never name a hidden test in the Design or in the Plan: that agent reads them. The tests here are the minimum, and one that was added later comes in with its proof.
 - Found a doubt that changes the Design? Stop and ask. The Plan waits.
 
 ## Example
