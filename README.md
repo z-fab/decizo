@@ -1,69 +1,69 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/mark-dark.svg">
-    <img src="assets/mark-light.svg" alt="decizo: a card with one steady eye" width="140">
+    <img src="assets/mark-light.svg" alt="Decizo: a card with one steady eye" width="112">
   </picture>
 </p>
 
-# decizo
+<h1 align="center">Decizo</h1>
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-B83A7D)](LICENSE) ![Node.js 20+](https://img.shields.io/badge/node-20%2B-B83A7D)
+<p align="center"><strong>Decide once. Your agent remembers.</strong><br>
+What you decided, what is being made and what waits for you stay in your repository, and every session starts from there.</p>
 
-**Your coding agent remembers the code. decizo remembers the product: what you decided, what is being made and what waits for you.**
-
-decizo is a plugin for Claude Code, Codex, Cursor and Antigravity. It keeps the state of your product in Markdown, inside the repository, in a folder called `.decizo/`. Your agent writes the record. You read, answer and approve in the chat or on a local board.
+<p align="center">
+  <a href="https://decizo.fabz.at">Website</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#what-you-can-ask">What you can ask</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/board-dark.png">
-    <img src="assets/board-light.png" alt="The board: one column for each stage, and the cards that wait for you" width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/board-dark.gif">
+    <img src="assets/board-light.gif" alt="A card goes from an idea to Done on the board, with what the user says at each step: let us define it, write the plan, go ahead and build it, works, approved" width="900">
   </picture>
 </p>
 
-You only talk to your agent, in your language:
-
-> *"Where are we?"*
->
-> *"Note an idea: share a recipe by link."*
->
-> *"Let us define it."* … *"Go ahead and build it."*
->
-> *"What did we decide about accounts, and why?"*
-
-[Install](#install) · [How it works](#how-it-works) · [What you can ask](#what-you-can-ask) · [The board](#the-board) · [Limits](#what-it-does-not-do) · [Documentation](#documentation)
-
-## Why use it
-
-- **The next session knows.** It starts with what waits for you, what is going on and what comes next.
-- **Your decisions stay yours.** They enter the record only with your own words, next to the reason. One that is replaced stays visible.
-- **You read a Design, not a specification.** It says what will be made, how it works and what stays out. The tasks and tests are in a separate Plan, for the agent.
-- **You approve what you saw.** An approval belongs to one Design or one delivery. If it changes, decizo asks again.
-- **You know what was not proven.** It reaches you marked as such, and you accept it item by item or ask for changes.
-- **It is all in your repository.** Plain Markdown, with no account and no server. decizo keeps your literal words, so at the start it asks whether the record goes in Git or stays only on your machine.
+Decizo is a free plugin for Claude Code, Codex, Cursor and Antigravity. Your agent writes the record in Markdown. You read, answer and approve in the chat or on a local board. There is no account and no server.
 
 ## Install
 
 You need Git and Node.js 20 or later. There are no other dependencies.
 
-Claude Code:
+**Claude Code**
 
 ```bash
 claude plugin marketplace add z-fab/decizo
 claude plugin install decizo@decizo --scope user
 ```
 
-Codex:
+**Codex**
 
 ```bash
 codex plugin marketplace add z-fab/decizo
 codex plugin add decizo@decizo
 ```
 
-Cursor: run `agent plugin marketplace add https://github.com/z-fab/decizo`, then install it from the plugins screen.
+**Cursor:** run `agent plugin marketplace add https://github.com/z-fab/decizo`, then install it from the plugins screen.
 
-Antigravity: clone the repository and run `agy plugin install <clone-folder>`.
+**Antigravity:** clone the repository and run `agy plugin install <clone-folder>`.
 
-Then open your repository and tell your agent: *"Start decizo here."*
+Then open your repository and tell your agent, in your language:
+
+> *"Start decizo here."*
+>
+> *"Note an idea: share an invoice by link."*
+>
+> *"Where are we?"*
+
+## Why use it
+
+- **The next session knows.** It starts with what waits for you, what is going on and what comes next.
+- **Your decisions stay yours.** They enter the record only with your own words, next to the reason. One that is replaced stays visible.
+- **You read a Design, not a specification.** It says what will be made, how it works and what stays out. The tasks and tests are in a separate Plan, for the agent.
+- **You approve what you saw.** An approval belongs to one Design or one delivery. If it changes, Decizo asks again.
+- **You know what was not proven.** It reaches you marked as such, and you accept it item by item or ask for changes.
+- **It is all in your repository.** Plain Markdown, in a folder called `.decizo/`, that you can read and version with the code. Decizo keeps your literal words, so at the start it asks whether the record goes in Git or stays only on your machine.
 
 ## How it works
 
@@ -98,7 +98,7 @@ Not everything is a card. A loose fix is only a commit.
 | "Let us define it." | The agent asks its questions together, with recommendations. "Yes to all" is enough. Then it sums up the Design and asks if it can write the Plan. |
 | "Go ahead and build it." | The card goes to Building, with your words on record. |
 | "What did we decide about …?" | You get the decision, its reason and what it replaced. |
-| "Leave this one for March." | The card is paused, and decizo reminds you when the date comes. |
+| "Leave this one for March." | The card is paused, and Decizo reminds you when the date comes. |
 | "This holds for everything: …" | It becomes a guideline of the project, and the agent reads it before working on a card. |
 | "Let us define this area." | Four questions, with suggested answers: goal, scope, whether it ends and its rules. Its cards then bring all that to the agent. |
 
@@ -132,9 +132,9 @@ Your agent runs them for you. `decizo` stands for `node <plugin>/scripts/decizo.
 ## What it does not do
 
 - **It is a record, not a lock.** An agent could still write a false line in a file. In Claude Code a hook refuses edits to card files, and `check` points to decisions no command wrote. That catches mistakes, not bad intent.
-- **It does not run your tests.** The agent runs them, and decizo keeps the proof.
+- **It does not run your tests.** The agent runs them, and Decizo keeps the proof.
 - **It is made for one person who decides.** There are no accounts, no roles and no cloud.
-- **It is tested on macOS only.** Linux and Windows may work, but nobody has checked.
+- **It is tested on macOS only.** Linux and Windows may work, but nobody has checked. On Windows, WSL 2 is the safer choice.
 
 ## From decizo 2.x
 
@@ -142,7 +142,7 @@ Your agent runs them for you. `decizo` stands for `node <plugin>/scripts/decizo.
 
 ## Documentation
 
-The agent reads the [skill](skills/decizo/SKILL.md). For people, there are [the format of `.decizo/`](references/format.md), [a first card, by hand](references/first-card.md) and [how decizo is made, and why](DESIGN.md).
+The agent reads the [skill](skills/decizo/SKILL.md). For people, there are [the format of `.decizo/`](references/format.md), [a first card, by hand](references/first-card.md) and [how Decizo is made, and why](DESIGN.md).
 
 ## Development
 

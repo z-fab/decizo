@@ -1,10 +1,20 @@
 {
   "name": "decizo",
-  "version": "4.2.1",
+  "version": "4.2.2",
   "description": "Keeps the state of a product inside its Git repository: ideas, decisions in the user's own words, a Design and a Plan for each card, what waits for approval, and a local board.",
   "author": {
     "name": "Fabricio Zillig"
   },
+  "homepage": "https://decizo.fabz.at",
+  "repository": "https://github.com/z-fab/decizo",
+  "license": "MIT",
+  "keywords": [
+    "product",
+    "decisions",
+    "planning",
+    "kanban",
+    "markdown"
+  ],
   "skills": "./skills/",
   "logo": "assets/icon.svg"
 }

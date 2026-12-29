@@ -1,5 +1,9 @@
 # Decizo plugin changelog
 
+## 4.2.2
+
+A new README, with the board in use: a card goes from an idea to Done. The pictures show Halden, a made-up account for small companies. Nothing changes in how the plugin works.
+
 ## 4.2.1
 
 A new icon, simple enough to read at 16 px: a card with one steady eye. The board and the pictures of the README show it.
