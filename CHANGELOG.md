@@ -1,5 +1,9 @@
 # Decizo plugin changelog
 
+## 4.2.1
+
+A new icon, simple enough to read at 16 px: a card with one steady eye. The board and the pictures of the README show it.
+
 ## 4.2.0
 
 `decizo init` writes only inside `.decizo/`. It no longer creates or changes the `AGENTS.md` of the project: the file is yours, and the rules are already in the skill.

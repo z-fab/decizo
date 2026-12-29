@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/mark-dark.svg">
-    <img src="assets/mark-light.svg" alt="decizo: a sundial under the sun" width="140">
+    <img src="assets/mark-light.svg" alt="decizo: a card with one steady eye" width="140">
   </picture>
 </p>
 
