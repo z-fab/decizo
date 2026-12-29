@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decizo: your coding agent remembers what you decided</title>
+<meta name="description" content="Decizo is a free plugin that keeps the state of your product in your repository: what you decided, what is being made and what waits for you. Your coding agent starts every session from there.">
+<link rel="canonical" href="https://decizo.fabz.at/">
+<link rel="icon" href="media/icon-decizo.svg" type="image/svg+xml">
+<link rel="preload" href="media/onest.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#101012">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://decizo.fabz.at/">
+<meta property="og:title" content="Decizo: your coding agent remembers what you decided">
+<meta property="og:description" content="You decide once. Your agent keeps your words, the reason and what comes next, in your repository.">
+<meta property="og:image" content="https://decizo.fabz.at/media/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A card of a product goes from an idea to done on the board of Decizo">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<script defer src="script.js"></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="#top"><svg class="mark" viewBox="31 33 98 94" aria-hidden="true"><path fill-rule="evenodd" d="M59 33H101A28 28 0 0 1 129 61V99A28 28 0 0 1 101 127H59A28 28 0 0 1 31 99V61A28 28 0 0 1 59 33ZM53.2 69A29 29 0 1 0 106.8 69Z" fill="#F096C4"/><circle cx="80" cy="82" r="13" fill="#F096C4"/></svg> Decizo</a>
+  <nav><a href="#session">A new session</a><a href="#way">How it works</a><a href="#decisions">Decisions</a><a href="#questions">Questions</a><a href="https://github.com/z-fab/decizo">GitHub</a></nav>
+  <a class="btn small" href="#install">Install</a>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="words">
+    <h1>Decide once. <span>Your agent remembers.</span></h1>
+    <p class="lead">Decizo is a free plugin that keeps the state of your product in your repository: what you decided, what is being made and what waits for you.</p>
+    <div class="actions"><a class="btn" href="#install">Install Decizo</a><a class="link" href="https://github.com/z-fab/decizo">View on GitHub</a></div>
+    <p class="agents">For Claude Code, Codex, Cursor and Antigravity</p>
+  </div>
+  <div class="view"><img src="media/board.jpg" width="2720" height="900" alt="The board of a product: two cards being defined, one in the queue, one being built, one that waits for a review and two done"></div>
+</section>
+
+<section id="session" class="session wrap">
+  <h2>Every session starts where the last one stopped.</h2>
+  <div class="chat">
+    <p class="you">Where are we?</p>
+    <div class="agent">
+      <p>Two things wait for you:</p>
+      <ul><li><b>Share an invoice by link</b> is ready to try. All the tests have proof.</li><li><b>Pay several people at once</b> has a question: who can approve a list of payments? I suggest the owner, always.</li></ul>
+      <p>I am on <b>Schedule a payment</b>, with 2 of 4 tasks done. After that, <b>Remind clients who are late</b> is first in your queue.</p>
+    </div>
+    <p class="you">The owner, yes. I will try the link now.</p>
+  </div>
+</section>
+
+<section id="way" class="way">
+  <div class="wrap">
+    <div class="lede"><h2>Follow one idea, from a note to done.</h2>
+    <p>You talk to your agent as you do today. The card moves with what you say.</p></div>
+    <div class="rail" role="tablist" aria-label="The way of a card" hidden><button role="tab" id="s-idea" aria-controls="w-idea" class="idea">Idea</button><button role="tab" id="s-shaping" aria-controls="w-shaping" class="shaping">Shaping</button><button role="tab" id="s-ready" aria-controls="w-ready" class="ready">Ready</button><button role="tab" id="s-building" aria-controls="w-building" class="building">Building</button><button role="tab" id="s-review" aria-controls="w-review" class="review">Review</button><button role="tab" id="s-done" aria-controls="w-done" class="done">Done</button></div>
+    <ol class="steps">
+    <li class="step idea" id="w-idea" aria-labelledby="s-idea">
+      <div class="told"><h3>Idea</h3><q>Note an idea: share an invoice by link.</q><p>It is saved for later. Nobody starts on it.</p></div>
+      <div class="pic"><img src="media/card-idea.jpg" width="1838" height="1390" alt="A new card, that nobody is defining yet"></div></li>
+    <li class="step shaping" id="w-shaping" aria-labelledby="s-shaping">
+      <div class="told"><h3>Shaping</h3><q>Let us define it.</q><p>The agent asks what only you can answer, all at once, with a suggestion for each question. Then it writes a short Design for you to read.</p></div>
+      <div class="pic"><img src="media/card-shaping.jpg" width="1838" height="1390" alt="The card with a question that waits for an answer"></div></li>
+    <li class="step ready" id="w-ready" aria-labelledby="s-ready">
+      <div class="told"><h3>Ready</h3><q>That is it, write the plan.</q><p>The tasks and the tests are written for the agent. The card waits in your queue, and nothing is built until you say so.</p></div>
+      <div class="pic"><img src="media/card-ready.jpg" width="1838" height="1390" alt="The card in the queue, with the Design to read and the button to approve the start"></div></li>
+    <li class="step building" id="w-building" aria-labelledby="s-building">
+      <div class="told"><h3>Building</h3><q>Go ahead and build it.</q><p>The agent works through the tasks and writes down the proof of each test.</p></div>
+      <div class="pic"><img src="media/card-building.jpg" width="1838" height="1390" alt="The card with two of three tasks done"></div></li>
+    <li class="step review" id="w-review" aria-labelledby="s-review">
+      <div class="told"><h3>Review</h3><q>What was delivered?</q><p>You hear what is ready, what has no proof yet and how to try it. Approve, or ask for changes. If something changes later, Decizo asks you again.</p></div>
+      <div class="pic"><img src="media/card-review.jpg" width="1838" height="1390" alt="The card with three steps to try and the buttons to ask for changes or approve"></div></li>
+    <li class="step done" id="w-done" aria-labelledby="s-done">
+      <div class="told"><h3>Done</h3><q>Works, approved.</q><p>The card stays closed. If you want something else later, it is a new card that follows this one.</p></div>
+      <div class="pic"><img src="media/card-done.jpg" width="1838" height="1390" alt="The card closed, with the tasks, the tests and the approval"></div></li>
+    </ol>
+  </div>
+</section>
+
+<section id="decisions" class="decisions wrap wide">
+  <img src="media/memory.jpg" width="1920" height="1520" alt="The memory of the product: each decision with its reason, the words of the user and the card it belongs to. A decision that was replaced is crossed out">
+  <div class="side"><h2>Your words, and the reason behind them.</h2>
+  <p>Ask what you decided about anything. Your agent answers with the record, not with a guess.</p>
+  <blockquote>No accounts for clients. The link is enough.</blockquote>
+  <p>A decision only gets there when you make it. One that you replace stays, crossed out.</p></div>
+</section>
+
+<section class="files wrap">
+  <div><h2>A folder you can read and version</h2>
+  <p>The record is Markdown, inside your repository. A decision goes in the same commit as the code that follows it, and Git keeps the history. There is no account and no server. If you prefer, the folder stays only on your computer.</p></div>
+  <pre><code><i>.decizo/cards/invoice-link/invoice-link.md</i>
+
+title: Share an invoice by link
+status: <b>review</b>
+area: invoices
+
+## Decisions
+- The client opens the invoice from the link,
+  with no account.
+  why: "They pay once a month and will not sign up"
+  user: "No accounts for clients. The link is enough"</code></pre>
+</section>
+
+<section id="questions" class="questions wrap">
+  <h2>Questions</h2>
+  <dl>
+    <div><dt>My agent already has a memory. Why this?</dt><dd>A memory keeps what the agent noticed. Decizo keeps what you decided, where each part of the product is and what waits for you, and you can read it.</dd></div>
+    <div><dt>Does it replace my issue tracker?</dt><dd>For one person with agents, it can. It does not import or sync issues, and it does not assign work to people.</dd></div>
+    <div><dt>Does every small fix need a card?</dt><dd>No. A loose fix is only a commit. A card is for what needs a choice of yours or changes what people see.</dd></div>
+    <div><dt>Do I have to use the board?</dt><dd>No. Everything works in the chat. The board is for reading, answering and approving with a click.</dd></div>
+    <div><dt>Can I change agents?</dt><dd>Yes. The record is in the repository, so the next agent continues from the same place.</dd></div>
+    <div><dt>Is it free?</dt><dd>Yes, and open source under the MIT license.</dd></div>
+  </dl>
+</section>
+
+<section id="install" class="install wrap">
+  <div><h2>Install Decizo</h2>
+  <p>Then open your project and tell your agent: <q>Start decizo here.</q></p>
+  <p class="needs">You need Git and Node.js 20 or later.</p></div>
+  <div class="box">
+    <div class="tabs" role="tablist" aria-label="Your agent" hidden><button role="tab" id="t-claude" aria-controls="p-claude">Claude Code</button><button role="tab" id="t-codex" aria-controls="p-codex">Codex</button><button role="tab" id="t-cursor" aria-controls="p-cursor">Cursor</button><button role="tab" id="t-agy" aria-controls="p-agy">Antigravity</button></div>
+    <div class="panel" id="p-claude" aria-labelledby="t-claude"><h3>Claude Code</h3><pre><code>claude plugin marketplace add z-fab/decizo
+claude plugin install decizo@decizo --scope user</code></pre><button class="copy" type="button" hidden>Copy</button></div>
+    <div class="panel" id="p-codex" aria-labelledby="t-codex"><h3>Codex</h3><pre><code>codex plugin marketplace add z-fab/decizo
+codex plugin add decizo@decizo</code></pre><button class="copy" type="button" hidden>Copy</button></div>
+    <div class="panel" id="p-cursor" aria-labelledby="t-cursor"><h3>Cursor</h3><pre><code>agent plugin marketplace add https://github.com/z-fab/decizo</code></pre><p>Then install it from the plugins screen.</p><button class="copy" type="button" hidden>Copy</button></div>
+    <div class="panel" id="p-agy" aria-labelledby="t-agy"><h3>Antigravity</h3><pre><code>git clone https://github.com/z-fab/decizo
+agy plugin install ./decizo</code></pre><button class="copy" type="button" hidden>Copy</button></div>
+  </div>
+</section>
+
+<section id="family" class="family wrap wide">
+  <div class="intro"><h2>Meet the family</h2>
+  <p>Three plugins for the agent you already use, from the first idea to code that was checked. Each one works alone. Together they cover the whole way.</p></div>
+  <ul>
+    <li><img src="media/icon-decizo.svg" alt="" width="104" height="104"><h3>Decizo</h3><strong>Decide what to build</strong><p>Your ideas, decisions and plans on a board. You always know what is being made and what waits for you.</p><a class="get" href="#install" aria-label="Install Decizo">Install</a></li>
+    <li><img src="media/icon-muza.svg" alt="" width="104" height="104"><h3>Muza</h3><strong>Design how it looks</strong><p>Your screens and your Design System on a canvas. You comment, compare and approve.</p><a class="get" href="https://muza.fabz.at" aria-label="Get Muza">Get</a></li>
+    <li><img src="media/icon-regenza.svg" alt="" width="104" height="104"><h3>Regenza</h3><strong>Delegate the coding</strong><p>Other models write the code and Regenza runs the checks. Only work that passes reaches you, ready to review.</p><a class="get" href="https://regenza.fabz.at" aria-label="Get Regenza">Get</a></li>
+  </ul>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>Decizo is made by <a href="https://github.com/z-fab">Fabricio Zillig</a>. MIT license.</p>
+  <p><a href="https://github.com/z-fab/decizo">github.com/z-fab/decizo</a></p>
+</footer>
+</body>
+</html>
